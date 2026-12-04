@@ -1,0 +1,112 @@
+package com.namazim.app.wallpaper
+
+import android.app.WallpaperManager
+import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.os.Build
+import android.view.WindowManager
+import com.namazim.app.app
+import com.namazim.app.data.Content
+import com.namazim.app.data.Settings
+import com.namazim.app.data.WallpaperMode
+import com.namazim.app.data.WallpaperTarget
+import kotlin.math.max
+
+/** What should be on screen now: the chosen picture and the conditions to paint on it. */
+data class Current(val scene: Scene, val backdrop: Backdrop)
+
+/** The still wallpapers (the animated one is [NamazimWallpaperService]). */
+object Wallpapers {
+    private const val PREFS = "wallpaper"
+
+    fun current(context: Context, settings: Settings = context.app.settings.value): Current {
+        val app = context.app
+        val now = System.currentTimeMillis()
+        val scene = Scene.of(Scene.slotAt(now, app.timeline(settings)), app.weather.cached(settings.place)?.codeAt(now))
+        return Current(scene, Content.backdrop(context, settings.backdrop))
+    }
+
+    fun screenSize(context: Context): Pair<Int, Int> {
+        val manager = context.getSystemService(WindowManager::class.java)
+        val (w, h) = if (Build.VERSION.SDK_INT >= 30) {
+            val bounds = manager.maximumWindowMetrics.bounds
+            bounds.width() to bounds.height()
+        } else {
+            val metrics = android.util.DisplayMetrics()
+            @Suppress("DEPRECATION")
+            manager.defaultDisplay.getRealMetrics(metrics)
+            metrics.widthPixels to metrics.heightPixels
+        }
+        // Always upright, even if asked while the phone lies sideways.
+        return minOf(w, h) to max(w, h)
+    }
+
+    private fun flags(target: WallpaperTarget): Int = when (target) {
+        WallpaperTarget.HOME -> WallpaperManager.FLAG_SYSTEM
+        WallpaperTarget.LOCK -> WallpaperManager.FLAG_LOCK
+        WallpaperTarget.BOTH -> WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+    }
+
+    /**
+     * Changes the phone's wallpaper if the app is in charge of it and the picture is due to change.
+     * [force] is used when the user asks for it by hand. Returns false if setting it failed.
+     * Call from a background thread.
+     */
+    @Synchronized
+    fun update(context: Context, force: Boolean = false): Boolean {
+        val app = context.app
+        val settings = app.settings.value
+        val mode = settings.wallpaperMode
+        if (mode != WallpaperMode.STILL) return true
+
+        val manager = WallpaperManager.getInstance(context)
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val which = flags(settings.wallpaperTarget)
+
+        // The user picked another wallpaper themselves since our last one: leave theirs alone.
+        if (!force && changedByUser(manager, prefs.getInt("idHome", 0), prefs.getInt("idLock", 0))) {
+            app.settings.update { it.copy(wallpaperMode = WallpaperMode.NONE) }
+            prefs.edit().clear().putBoolean("stopped", true).apply()
+            return true
+        }
+
+        val current = current(context, settings)
+        val (width, height) = screenSize(context)
+        val scene = current.scene
+        val key = listOf(
+            current.backdrop.id, scene.slot, scene.sky, scene.storm, scene.cloud, scene.intensity,
+            settings.wallpaperEffects, which, width, height,
+        ).joinToString("|")
+        if (!force && key == prefs.getString("key", null)) return true
+
+        return runCatching {
+            val image = loadBackdrop(context, current.backdrop, width, height) ?: error("picture missing")
+            val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            SceneRenderer(scene, settings.wallpaperEffects).draw(Canvas(bitmap), image, width, height, time = 1.3f)
+            manager.setBitmap(bitmap, null, true, which)
+            bitmap.recycle()
+            prefs.edit()
+                .putString("key", key)
+                .putInt("idHome", if (which and WallpaperManager.FLAG_SYSTEM != 0) manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) else 0)
+                .putInt("idLock", if (which and WallpaperManager.FLAG_LOCK != 0) manager.getWallpaperId(WallpaperManager.FLAG_LOCK) else 0)
+                .putBoolean("stopped", false)
+                .apply()
+        }.isSuccess
+    }
+
+    /** [homeId] and [lockId] are what the system reported after our last change; 0 = not set by us. */
+    private fun changedByUser(manager: WallpaperManager, homeId: Int, lockId: Int): Boolean {
+        fun differs(id: Int, which: Int) = id > 0 && manager.getWallpaperId(which).let { it > 0 && it != id }
+        return differs(homeId, WallpaperManager.FLAG_SYSTEM) || differs(lockId, WallpaperManager.FLAG_LOCK)
+    }
+
+    /** True after automatic changing was switched off because the user chose their own wallpaper. */
+    fun stoppedByUser(context: Context): Boolean =
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("stopped", false)
+
+    /** Forgets the last picture so the next [update] sets it again. */
+    fun reset(context: Context) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().apply()
+    }
+}

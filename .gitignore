@@ -1,0 +1,22 @@
+.gradle/
+build/
+*/build/
+.kotlin/
+local.properties
+.idea/
+*.iml
+.vscode/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing key: never in git. Keep a copy outside this folder.
+keystore/
+*.jks
+*.keystore
+
+*.apk
+*.aab
+
+# Proton Drive conflict copies
+*(# *#)*

@@ -1,0 +1,59 @@
+# Namazım
+
+Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen Türkçe.
+
+## Neler var
+
+- **Vakitler:** Diyanet yöntemiyle telefonda hesaplanır (internet gerekmez); sıradaki vakte ve ezana geri sayım.
+- **Bildirimler:** her vakit için sesli / sessiz / kapalı; vakit çıkmadan önce hatırlatma (namaz işaretlenmediyse);
+  sabah vaktinde günün duası; kandil ve bayram bildirimi.
+- **Namaz takibi:** kıldım / kazasını kıldım / kılmadım, seri ve istatistik; kaza namazı borcu.
+- **Widget'lar:** sıradaki vakit; günün vakitleri (dokunarak işaretleme); ayet ve hadis.
+- **Arka plan:** seçtiğiniz tek bir cami fotoğrafı hep kalır; gökyüzü, ışık, yağmur, kar ve sis o anki saate ve havaya
+  göre üzerine çizilir (gündüz, akşam kızıllığı, yıldızlı gece, fırtına…). Dört resim; durağan ya da canlı duvar kağıdı.
+- **Hava durumu:** saatlik ve 10 günlük, hava kalitesi.
+- **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
+  Kur'an'dan dualar, ayetler ve Nevevî'nin Kırk Hadis'inden hadisler.
+
+## Kurulum
+
+APK dosyasını telefona indirip açın. Android ilk seferde “bilinmeyen uygulama yükleme” izni ister.
+
+İlk açılışta konum (ya da il) seçin ve bildirimlere izin verin. Bazı telefonlar (Xiaomi, Huawei, Samsung vb.)
+arka plandaki uygulamaları kısıtlar: bildirimler gecikiyorsa **Ayarlar → Pil kısıtlaması** adımını uygulayın.
+
+## Geliştirme
+
+Kotlin + Jetpack Compose. Gereken: JDK 17+ ve Android SDK 36.
+
+    ./gradlew :app:testDebugUnitTest :app:assembleDebug
+
+Ayrıntılar: [CLAUDE.md](CLAUDE.md).
+
+İçerik araçları:
+
+    python tools/content.py <indirilen-metinler>   # ayet, hadis, dua dosyaları
+    python tools/scenes.py <önbellek-klasörü>      # arka plan resimleri ve gökyüzü maskeleri (ffmpeg gerekir)
+    python tools/iller.py                          # 81 ilin koordinatları
+
+Resimleri farklı saat ve havalarda yan yana görmek için (yalnızca debug sürümünde):
+
+    adb shell am start -n com.namazim.app/.debug.PreviewActivity
+    adb pull /sdcard/Android/data/com.namazim.app/files/previews
+
+## Yayınlama
+
+İmza anahtarı `keystore/` klasöründedir ve git'e girmez. **Bir kopyasını güvenli bir yerde saklayın:** kaybolursa
+yüklü uygulamalar güncellenemez. GitHub'da sürüm çıkarmak için depo ayarlarında `KEYSTORE_BASE64`
+(`keystore/namazim.jks` dosyasının base64 hâli) ve `KEYSTORE_PASSWORD` gizli değerlerini tanımlayın, sonra
+`v1.0.0` biçiminde bir etiket gönderin.
+
+## Kaynaklar ve lisanslar
+
+| İçerik | Kaynak |
+|---|---|
+| Okunuş ve meal (Diyanet İşleri) | [tanzil.net](https://tanzil.net) — meal ticari olmayan kullanım içindir |
+| Arapça metin (Hafs) | Kral Fehd Mushaf Basım Kompleksi metni, [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden |
+| Kırk Hadis (Nevevî) | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) |
+| Hava durumu | [Open-Meteo](https://open-meteo.com) (CC BY 4.0, ücretsiz katman ticari olmayan kullanım) |
+| Resimler | Wikimedia Commons fotoğrafları, değiştirilmiş (kırpma, gökyüzü maskesi, renk ve ışık). Sahibi ve lisansı uygulamada “Hakkında” sayfasında ve [scenes.json](app/src/main/assets/scenes.json) içinde; değiştirilmiş resimler kendi lisanslarıyla paylaşılır |

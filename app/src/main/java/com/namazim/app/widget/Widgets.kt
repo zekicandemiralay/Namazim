@@ -1,0 +1,225 @@
+package com.namazim.app.widget
+
+import android.app.PendingIntent
+import android.appwidget.AppWidgetManager
+import android.appwidget.AppWidgetProvider
+import android.content.ComponentName
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Bundle
+import android.os.SystemClock
+import android.view.View
+import android.widget.RemoteViews
+import com.namazim.app.R
+import com.namazim.app.app
+import com.namazim.app.core.Hijri
+import com.namazim.app.core.Moment
+import com.namazim.app.core.Vakit
+import com.namazim.app.data.Content
+import com.namazim.app.data.PrayerStatus
+import com.namazim.app.data.WidgetStyle
+import com.namazim.app.notify.ActionReceiver
+import com.namazim.app.notify.RefreshWorker
+import com.namazim.app.notify.Scheduler
+import com.namazim.app.ui.Format
+import com.namazim.app.ui.MainActivity
+import com.namazim.app.weather.WeatherCodes
+
+/** The text a widget or the home screen shows: an ayet or a hadis. */
+data class Reading(val kind: String, val text: String, val ref: String, val page: String)
+
+/** Short enough to be read on a widget. */
+private const val WIDGET_LIMIT = 230
+
+/** Picks the reading of the moment: it changes with every vakit, ayet and hadis taking turns. */
+fun readingFor(context: Context, moment: Moment, offset: Int = 0): Reading {
+    val day = moment.prayerDay.toEpochDay()
+    val slot = moment.current.vakit.ordinal
+    val turn = slot + offset
+    return if (Math.floorMod(turn, 2) == 0) {
+        val list = Content.ayets(context).filter { it.text.length <= WIDGET_LIMIT }
+        val ayet = list[Content.rotation(day, slot, offset, list.size)]
+        Reading("AYET", ayet.text, ayet.ref, "ayet")
+    } else {
+        val list = Content.hadis(context).filter { it.short.length <= WIDGET_LIMIT }
+        val hadis = list[Content.rotation(day, slot, offset, list.size)]
+        Reading("HADİS", hadis.short, hadis.fullRef, "hadis")
+    }
+}
+
+object Widgets {
+    private const val PREFS = "widgets"
+    private const val OFFSET = "textOffset"
+
+    private val CELLS = intArrayOf(R.id.cell0, R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5)
+    private val NAMES = intArrayOf(R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5)
+    private val TIMES = intArrayOf(R.id.time0, R.id.time1, R.id.time2, R.id.time3, R.id.time4, R.id.time5)
+    private val TICKS = intArrayOf(R.id.tick0, R.id.tick1, R.id.tick2, R.id.tick3, R.id.tick4, R.id.tick5)
+
+    private val PROVIDERS = listOf(NextVakitWidget::class.java, TimesWidget::class.java, TextWidget::class.java)
+
+    fun updateAll(context: Context) {
+        val manager = AppWidgetManager.getInstance(context)
+        PROVIDERS.forEach { provider ->
+            manager.getAppWidgetIds(ComponentName(context, provider)).forEach { update(context, manager, provider, it) }
+        }
+    }
+
+    fun update(context: Context, manager: AppWidgetManager, provider: Class<*>, id: Int) {
+        val views = when (provider) {
+            NextVakitWidget::class.java -> next(context)
+            TimesWidget::class.java -> times(context, manager.getAppWidgetOptions(id))
+            else -> text(context)
+        }
+        manager.updateAppWidget(id, views)
+    }
+
+    /** The ↻ button on the text widget. */
+    fun nextText(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + 1).apply()
+        updateAll(context)
+    }
+
+    private fun background(context: Context, views: RemoteViews) {
+        val drawable = when (context.app.settings.value.widgetStyle) {
+            WidgetStyle.DARK -> R.drawable.widget_bg_dark
+            WidgetStyle.GLASS -> R.drawable.widget_bg_glass
+            WidgetStyle.CLEAR -> R.drawable.widget_bg_clear
+        }
+        views.setInt(R.id.root, "setBackgroundResource", drawable)
+    }
+
+    private fun open(context: Context, page: String): PendingIntent {
+        val intent = Intent(context, MainActivity::class.java)
+            .putExtra(MainActivity.EXTRA_PAGE, page)
+            .setData(Uri.parse("namazim://widget/$page"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+    }
+
+    private fun countdown(views: RemoteViews, target: Long) {
+        val base = SystemClock.elapsedRealtime() + (target - System.currentTimeMillis())
+        views.setChronometerCountDown(R.id.countdown, true)
+        views.setChronometer(R.id.countdown, base, null, true)
+    }
+
+    private fun next(context: Context): RemoteViews {
+        val app = context.app
+        val timeline = app.timeline()
+        val moment = timeline.at(System.currentTimeMillis())
+        val next = moment.next
+        return RemoteViews(context.packageName, R.layout.widget_next).apply {
+            background(context, this)
+            setTextViewText(R.id.next_label, "${Format.toward(next.vakit.title)} kalan")
+            setTextViewText(R.id.next_time, "${next.vakit.title} ${Format.clock(next.at, timeline.zone)}")
+            setTextViewText(R.id.place, app.settings.value.place.name)
+            countdown(this, next.at)
+            setOnClickPendingIntent(R.id.root, open(context, "vakitler"))
+        }
+    }
+
+    private fun times(context: Context, options: Bundle): RemoteViews {
+        val app = context.app
+        val settings = app.settings.value
+        val timeline = app.timeline(settings)
+        val now = System.currentTimeMillis()
+        val moment = timeline.at(now)
+        val recorded = app.tracker.day(moment.prayerDay)
+        // The height in the upright position; 0 while the launcher has not said yet.
+        val height = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 0)
+
+        return RemoteViews(context.packageName, R.layout.widget_times).apply {
+            background(context, this)
+            setTextViewText(R.id.place, settings.place.name)
+            val weather = app.weather.cached(settings.place)
+            val code = weather?.codeAt(now)
+            val temperature = weather?.temperatureAt(now)
+            setTextViewText(
+                R.id.weather,
+                if (weather != null && code != null && temperature != null) {
+                    "${WeatherCodes.icon(code, weather.current.isDay)} ${Format.degrees(temperature)}"
+                } else "",
+            )
+            setTextViewText(R.id.hijri, "${Hijri.of(moment.prayerDay)} · ${Format.dayMonth(moment.prayerDay)}")
+            setViewVisibility(R.id.hijri, if (height in 1..140) View.GONE else View.VISIBLE)
+            setTextViewText(R.id.next_label, "${Format.toward(moment.next.vakit.title)} kalan")
+            countdown(this, moment.next.at)
+
+            Vakit.entries.forEachIndexed { i, vakit ->
+                setTextViewText(NAMES[i], vakit.title)
+                setTextViewText(TIMES[i], Format.clock(moment.day[vakit], timeline.zone))
+                val active = moment.current.vakit == vakit
+                setInt(CELLS[i], "setBackgroundResource", if (active) R.drawable.widget_cell_active else 0)
+
+                val namaz = vakit.namaz
+                val started = moment.day[vakit] <= now
+                val mark = when {
+                    namaz == null -> ""
+                    recorded[namaz] == PrayerStatus.MISSED -> "✗"
+                    recorded[namaz] != null -> "✅"
+                    started -> "○"
+                    else -> "·"
+                }
+                setTextViewText(TICKS[i], mark)
+                if (namaz != null && started) {
+                    setOnClickPendingIntent(TICKS[i], ActionReceiver.toggle(context, moment.prayerDay, namaz))
+                } else {
+                    setOnClickPendingIntent(TICKS[i], open(context, "vakitler"))
+                }
+            }
+
+            if (height >= 220) {
+                val reading = readingFor(context, moment)
+                setTextViewText(R.id.ayet, "“${reading.text}” — ${reading.ref}")
+                setViewVisibility(R.id.ayet, View.VISIBLE)
+                setOnClickPendingIntent(R.id.ayet, open(context, reading.page))
+            } else {
+                setViewVisibility(R.id.ayet, View.GONE)
+            }
+            setOnClickPendingIntent(R.id.root, open(context, "vakitler"))
+        }
+    }
+
+    private fun text(context: Context): RemoteViews {
+        val moment = context.app.timeline().at(System.currentTimeMillis())
+        val offset = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(OFFSET, 0)
+        val reading = readingFor(context, moment, offset)
+        return RemoteViews(context.packageName, R.layout.widget_text).apply {
+            background(context, this)
+            setTextViewText(R.id.kind, reading.kind)
+            setTextViewText(R.id.text, reading.text)
+            setTextViewText(R.id.ref, reading.ref)
+            setOnClickPendingIntent(R.id.next, ActionReceiver.nextText(context))
+            setOnClickPendingIntent(R.id.root, open(context, reading.page))
+        }
+    }
+
+    /** Asks the launcher to place a widget; false if it can't. */
+    fun pin(context: Context, provider: Class<out AppWidgetProvider>): Boolean {
+        val manager = AppWidgetManager.getInstance(context)
+        if (!manager.isRequestPinAppWidgetSupported) return false
+        return manager.requestPinAppWidget(ComponentName(context, provider), null, null)
+    }
+}
+
+abstract class BaseWidget : AppWidgetProvider() {
+    override fun onUpdate(context: Context, manager: AppWidgetManager, ids: IntArray) {
+        ids.forEach { Widgets.update(context, manager, javaClass, it) }
+        // Make sure the alarms that keep widgets current exist.
+        Scheduler.schedule(context)
+    }
+
+    override fun onAppWidgetOptionsChanged(context: Context, manager: AppWidgetManager, id: Int, options: Bundle) {
+        Widgets.update(context, manager, javaClass, id)
+    }
+
+    override fun onEnabled(context: Context) {
+        RefreshWorker.runNow(context)
+    }
+}
+
+class NextVakitWidget : BaseWidget()
+class TimesWidget : BaseWidget()
+class TextWidget : BaseWidget()

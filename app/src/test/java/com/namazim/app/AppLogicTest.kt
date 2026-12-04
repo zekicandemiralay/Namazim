@@ -1,0 +1,273 @@
+package com.namazim.app
+
+import com.namazim.app.core.Namaz
+import com.namazim.app.core.PrayerCalc
+import com.namazim.app.core.Timeline
+import com.namazim.app.core.Vakit
+import com.namazim.app.data.NotifyMode
+import com.namazim.app.data.PrayerStatus
+import com.namazim.app.data.Settings
+import com.namazim.app.data.Tracker
+import com.namazim.app.notify.AlarmType
+import com.namazim.app.notify.Planner
+import com.namazim.app.ui.Format
+import com.namazim.app.wallpaper.Backdrop
+import com.namazim.app.wallpaper.Scene
+import com.namazim.app.wallpaper.TimeSlot
+import com.namazim.app.weather.Forecast
+import com.namazim.app.weather.Sky
+import com.namazim.app.weather.WeatherCodes
+import org.json.JSONArray
+import org.json.JSONObject
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+
+private val ISTANBUL = ZoneId.of("Europe/Istanbul")
+private val DAY = LocalDate.of(2026, 12, 4)
+
+private fun timeline() = Timeline({ PrayerCalc.compute(it, 41.0138, 28.9497) }, ISTANBUL)
+
+private fun at(hour: Int, minute: Int = 0, date: LocalDate = DAY): Long =
+    LocalDateTime.of(date, java.time.LocalTime.of(hour, minute)).atZone(ISTANBUL).toInstant().toEpochMilli()
+
+class PlannerTest {
+    private fun plan(settings: Settings = Settings(), now: Long = at(0, 30), done: Set<Pair<LocalDate, Namaz>> = emptySet()) =
+        Planner.plan(now, timeline(), settings) { d, n -> (d to n) in done }
+
+    @Test
+    fun everyAlarmIsInTheNextTwoDaysAndKeysAreUnique() {
+        val now = at(0, 30)
+        val alarms = plan(now = now)
+        assertTrue(alarms.all { it.at > now && it.at <= now + 48 * 3_600_000L })
+        assertEquals(alarms.size, alarms.map { it.key }.toSet().size)
+        // Six vakits a day for two days.
+        assertEquals(12, alarms.count { it.type == AlarmType.VAKIT })
+    }
+
+    @Test
+    fun remindersComeBeforeTheEndAndAreDroppedOncePrayed() {
+        val timeline = timeline()
+        val reminder = plan().first { it.type == AlarmType.REMIND && it.name == "OGLE" && it.date == DAY }
+        assertEquals(timeline.day(DAY)[Vakit.IKINDI] - 30 * 60_000L, reminder.at)
+
+        val after = plan(done = setOf(DAY to Namaz.OGLE))
+        assertFalse(after.any { it.type == AlarmType.REMIND && it.name == "OGLE" && it.date == DAY })
+        assertTrue(after.any { it.type == AlarmType.REMIND && it.name == "OGLE" && it.date == DAY.plusDays(1) })
+    }
+
+    @Test
+    fun yatsiIsRemindedBeforeMidnightByDefault() {
+        val timeline = timeline()
+        val reminder = plan(now = at(12)).first { it.type == AlarmType.REMIND && it.name == "YATSI" && it.date == DAY }
+        val window = timeline.window(DAY, Namaz.YATSI)
+        assertTrue(reminder.at > window.start)
+        assertTrue("before imsak by hours", window.end - reminder.at > 4 * 3_600_000L)
+    }
+
+    @Test
+    fun turnedOffThingsAreNotPlanned() {
+        val settings = Settings(remindMinutes = 0, holyDays = false)
+        val alarms = plan(settings)
+        assertFalse(alarms.any { it.type == AlarmType.REMIND || it.type == AlarmType.HOLY })
+
+        val one = plan(Settings(remindOff = setOf(Namaz.SABAH)))
+        assertFalse(one.any { it.type == AlarmType.REMIND && it.name == "SABAH" })
+    }
+
+    @Test
+    fun silentVakitsDoNotWakeThePhoneButSabahWithDuaDoes() {
+        val off = Settings(notify = Vakit.entries.associateWith { NotifyMode.OFF })
+        val alarms = plan(off).filter { it.type == AlarmType.VAKIT }
+        assertTrue(alarms.filter { it.name == "IMSAK" }.all { it.wakes })
+        assertTrue(alarms.filter { it.name != "IMSAK" }.none { it.wakes })
+        assertTrue(plan(off.copy(morningDua = false)).filter { it.type == AlarmType.VAKIT }.none { it.wakes })
+    }
+
+    @Test
+    fun aReligiousDayGetsOneNotificationAtTen() {
+        val alarms = plan(now = at(0, 30, LocalDate.of(2026, 12, 9)))
+        val holy = alarms.filter { it.type == AlarmType.HOLY }
+        // Üç ayların başlangıcı and Regaib both fall on 10 December 2026.
+        assertEquals(setOf("Üç Ayların Başlangıcı", "Regaib Kandili"), holy.map { it.name }.toSet())
+        assertTrue(holy.all { it.at == at(10, 0, LocalDate.of(2026, 12, 10)) })
+    }
+}
+
+class SceneTest {
+    private val assets = File("src/main/assets")
+
+    private val backdrops: List<Backdrop> by lazy {
+        val array = JSONArray(File(assets, "scenes.json").readText())
+        (0 until array.length()).map { Backdrop.parse(array.getJSONObject(it)) }
+    }
+
+    @Test
+    fun theHourDecidesTheSlot() {
+        val timeline = timeline()
+        assertEquals(TimeSlot.GECE, Scene.slotAt(at(2), timeline))
+        assertEquals(TimeSlot.SEHER, Scene.slotAt(at(7), timeline))
+        assertEquals(TimeSlot.GUNDUZ, Scene.slotAt(at(12), timeline))
+        assertEquals(TimeSlot.AKSAM, Scene.slotAt(at(17), timeline))
+        assertEquals(TimeSlot.GECE, Scene.slotAt(at(22), timeline))
+    }
+
+    @Test
+    fun everyWeatherCodeGivesTheRightSky() {
+        assertEquals(Sky.ACIK, WeatherCodes.sky(1))
+        assertEquals(Sky.BULUTLU, WeatherCodes.sky(3))
+        assertEquals(Sky.SIS, WeatherCodes.sky(45))
+        assertEquals(Sky.YAGMUR, WeatherCodes.sky(63))
+        assertEquals(Sky.YAGMUR, WeatherCodes.sky(95))
+        assertEquals(Sky.KAR, WeatherCodes.sky(75))
+        assertTrue(WeatherCodes.isStorm(99))
+    }
+
+    @Test
+    fun theWeatherDecidesHowMuchOfTheSkyIsCovered() {
+        fun cloud(code: Int?) = Scene.of(TimeSlot.GUNDUZ, code).cloud
+        assertEquals(0f, cloud(0))
+        assertTrue(cloud(1) < cloud(2) && cloud(2) < cloud(3) && cloud(3) < cloud(63))
+        // Unknown weather is drawn as a clear sky.
+        assertEquals(Scene.of(TimeSlot.GUNDUZ, 0), Scene.of(TimeSlot.GUNDUZ, null))
+        assertTrue(Scene.of(TimeSlot.GECE, 95).storm)
+        assertTrue(Scene.of(TimeSlot.GECE, 65).intensity > Scene.of(TimeSlot.GECE, 61).intensity)
+    }
+
+    @Test
+    fun theSamplesShowEveryKindOfSky() {
+        val scenes = Scene.SAMPLE_CODES.map { Scene.of(TimeSlot.GUNDUZ, it) }
+        assertEquals(Sky.entries.toSet(), scenes.map { it.sky }.toSet())
+        assertEquals(scenes.size, scenes.map { it.weatherTitle }.toSet().size)
+    }
+
+    @Test
+    fun everyPictureHasItsFilesAndCredit() {
+        assertEquals(Settings().backdrop, backdrops.first().id)
+        assertEquals(backdrops.size, backdrops.map { it.id }.toSet().size)
+        backdrops.forEach { picture ->
+            assertTrue(picture.id, File(assets, picture.photoPath).length() > 10_000)
+            assertTrue(picture.id, File(assets, picture.maskPath).length() > 1_000)
+            assertTrue(picture.id, picture.artist.isNotBlank() && picture.license.isNotBlank() && picture.source.startsWith("https://"))
+            assertTrue(picture.id, picture.horizon in 0.2f..1f && picture.focusY in 0f..1f)
+        }
+    }
+}
+
+class ContentTest {
+    private fun array(name: String): List<JSONObject> {
+        val a = JSONArray(File("src/main/assets", name).readText())
+        return (0 until a.length()).map { a.getJSONObject(it) }
+    }
+
+    @Test
+    fun everyAyetHasTextArabicAndReference() {
+        val ayets = array("ayet.json")
+        assertTrue(ayets.size >= 40)
+        ayets.forEach {
+            assertTrue(it.getString("ref").matches(Regex(".+ Sûresi, \\d+:\\d+(-\\d+)?")))
+            assertTrue(it.getString("tr").isNotBlank() && it.getString("ar").isNotBlank())
+        }
+        assertTrue("enough short ones for the widget", ayets.count { it.getString("tr").length <= 230 } >= 30)
+    }
+
+    @Test
+    fun hadisExcerptsAreLiteralPartsOfTheirText() {
+        val hadis = array("hadis.json")
+        assertTrue(hadis.count { it.getString("short").length <= 230 } >= 15)
+        hadis.forEach {
+            assertTrue(it.getString("ref"), it.getString("text").contains(it.getString("short")))
+            assertTrue(it.getString("ref"), it.getString("source").isNotBlank())
+        }
+    }
+
+    @Test
+    fun duasAreComplete() {
+        val duas = array("dua.json")
+        assertEquals(duas.size, duas.map { it.getString("id") }.toSet().size)
+        duas.forEach { d ->
+            listOf("title", "ref", "ar", "okunus", "tr").forEach { assertTrue("${d.getString("id")} $it", d.getString(it).isNotBlank()) }
+        }
+    }
+
+    @Test
+    fun allProvincesAreThere() = assertEquals(81, array("iller.json").size)
+}
+
+class TrackerRulesTest {
+    @Test
+    fun onlyMissedPrayersTouchTheKazaBalance() {
+        assertEquals(1, Tracker.kazaDelta(null, PrayerStatus.MISSED))
+        assertEquals(-1, Tracker.kazaDelta(PrayerStatus.MISSED, null))
+        assertEquals(-1, Tracker.kazaDelta(PrayerStatus.MISSED, PrayerStatus.DONE))
+        assertEquals(0, Tracker.kazaDelta(null, PrayerStatus.DONE))
+        assertEquals(0, Tracker.kazaDelta(PrayerStatus.MISSED, PrayerStatus.MISSED))
+    }
+
+    @Test
+    fun theStreakCountsFullDaysAndForgivesAnUnfinishedToday() {
+        val full = setOf(DAY.minusDays(1), DAY.minusDays(2), DAY.minusDays(3))
+        assertEquals(3, Tracker.streakOf(DAY) { if (it in full) 5 else 0 })
+        assertEquals(4, Tracker.streakOf(DAY) { if (it in full || it == DAY) 5 else 0 })
+        assertEquals(0, Tracker.streakOf(DAY) { if (it == DAY.minusDays(2)) 5 else 4 })
+    }
+}
+
+class ForecastTest {
+    private fun sample(): Forecast {
+        val start = at(12) / 1000
+        val midnight = at(0) / 1000
+        val json = """
+            {"utc_offset_seconds":10800,
+             "current":{"time":$start,"temperature_2m":11.4,"apparent_temperature":9.8,"relative_humidity_2m":71,
+               "is_day":1,"precipitation":0.4,"weather_code":61,"cloud_cover":90,"pressure_msl":1016.2,
+               "wind_speed_10m":14.0,"wind_direction_10m":210,"wind_gusts_10m":30.1,"visibility":24000},
+             "hourly":{"time":[$start,${start + 3600},${start + 7200}],"temperature_2m":[11.0,12.0,null],
+               "precipitation_probability":[60,20,0],"weather_code":[61,3,0],"is_day":[1,1,1],
+               "uv_index":[1.2,1.0,0.5],"wind_speed_10m":[12,13,14]},
+             "daily":{"time":[$midnight],"weather_code":[61],"temperature_2m_max":[13.0],"temperature_2m_min":[7.5],
+               "sunrise":[${midnight + 29000}],"sunset":[${midnight + 63000}],"uv_index_max":[2.1],
+               "precipitation_sum":[3.2],"precipitation_probability_max":[80],"wind_speed_10m_max":[22.0]}}
+        """
+        val air = JSONObject("""{"current":{"european_aqi":35,"pm10":18.0,"pm2_5":9.0}}""")
+        return Forecast.parse(JSONObject(json), air, 41.01, 28.95, at(12))
+    }
+
+    @Test
+    fun readsOpenMeteo() {
+        val f = sample()
+        assertEquals(61, f.current.code)
+        assertEquals(2, f.hours.size) // the hour without a temperature is dropped
+        assertEquals(DAY, f.days.single().date)
+        assertEquals("Makul", f.air!!.title)
+    }
+
+    @Test
+    fun anOldAnswerFallsBackToTheHourlyForecast() {
+        val f = sample()
+        assertEquals(61, f.codeAt(at(12, 20)))
+        assertEquals(3, f.codeAt(at(13, 30)))
+        assertNull(f.codeAt(at(20)))
+    }
+}
+
+class FormatTest {
+    @Test
+    fun countdownAndSpan() {
+        assertEquals("01:02:03", Format.countdown(3_723_000))
+        assertEquals("00:00:00", Format.countdown(-5))
+        assertEquals("2 sa 5 dk", Format.span(125 * 60_000L))
+        assertEquals("30 dk", Format.span(30 * 60_000L))
+    }
+
+    @Test
+    fun turkishDates() {
+        assertEquals("4 Aralık 2026, Cuma", Format.longDate(DAY))
+    }
+}
