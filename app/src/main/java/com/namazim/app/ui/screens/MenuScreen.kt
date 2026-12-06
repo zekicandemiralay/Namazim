@@ -8,6 +8,7 @@ import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Wallpaper
 import androidx.compose.material3.Icon
@@ -39,6 +40,7 @@ fun MenuScreen(open: (String) -> Unit) {
         Section {
             Entry(Icons.Filled.Wallpaper, "Arka Plan", "Hava ve saate göre değişen manzaralar") { open("arkaplan") }
             Entry(Icons.Filled.Explore, "Kıble Pusulası", "Kâbe yönünü bulun") { open("kible") }
+            Entry(Icons.Filled.Place, "Yakındaki Camiler", "En yakın camiler, adresleri ve yol tarifi") { open("camiler") }
             Entry(Icons.Filled.CalendarMonth, "Takvim", "Hicri tarih, kandiller, imsakiye") { open("takvim") }
         }
         Section {

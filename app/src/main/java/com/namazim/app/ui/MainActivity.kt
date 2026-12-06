@@ -49,6 +49,7 @@ import com.namazim.app.ui.screens.CalendarScreen
 import com.namazim.app.ui.screens.DuaScreen
 import com.namazim.app.ui.screens.HomeScreen
 import com.namazim.app.ui.screens.MenuScreen
+import com.namazim.app.ui.screens.MosqueScreen
 import com.namazim.app.ui.screens.Onboarding
 import com.namazim.app.ui.screens.PlaceScreen
 import com.namazim.app.ui.screens.QiblaScreen
@@ -206,6 +207,7 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
         when (page) {
             "arkaplan" -> WallpaperScreen(::back)
             "kible" -> QiblaScreen(::back)
+            "camiler" -> MosqueScreen(::back)
             "takvim" -> CalendarScreen(::back)
             "dua" -> DuaScreen(::back)
             "ayet" -> ReadingScreen(0, ::back)

@@ -44,7 +44,12 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             Paragraph(
                 "İnternete yalnızca şunlar için bağlanılır: hava durumu ve şehir araması (Open-Meteo; konum yaklaşık " +
-                    "1 km hassasiyetle gönderilir). Yer adını bulmak için Android'in adres servisi kullanılır.",
+                    "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konum yine yaklaşık 1 km " +
+                    "hassasiyetle gönderilir). Yer adını bulmak için Android'in adres servisi kullanılır.",
+            )
+            Paragraph(
+                "Yol tarifi ve \"Ara\" düğmeleri sizi Google Haritalar ya da telefon uygulamasına götürür; orada " +
+                    "o uygulamaların gizlilik kuralları geçerlidir.",
             )
         }
         Section("Kaynaklar") {
@@ -64,6 +69,9 @@ fun AboutScreen(onBack: () -> Unit) {
             })
             Line("Hicri takvim", "Diyanet'in yayımladığı tarihler; sonrası için Ümmü'l-Kurâ takvimi (tahmini)")
             Line("Hava durumu", "Open-Meteo.com (CC BY 4.0)", onClick = { browse(context, "https://open-meteo.com/") })
+            Line("Yakındaki camiler", "© OpenStreetMap katkıda bulunanları (ODbL) · Overpass API", onClick = {
+                browse(context, "https://www.openstreetmap.org/copyright")
+            })
         }
         Section("Resimler (Wikimedia Commons)") {
             Paragraph(

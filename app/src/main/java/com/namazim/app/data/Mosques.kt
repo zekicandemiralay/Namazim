@@ -1,0 +1,110 @@
+package com.namazim.app.data
+
+import com.namazim.app.core.Qibla
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.util.Locale
+
+/** A mosque from OpenStreetMap, with its distance from where the search started. */
+data class Mosque(
+    val name: String,
+    val address: String,
+    val phone: String,
+    val latitude: Double,
+    val longitude: Double,
+    val distanceKm: Double,
+)
+
+/**
+ * Mosques around a position from OpenStreetMap's Overpass service (© OpenStreetMap contributors, ODbL).
+ * The position sent is rounded to about 1 km, so the exact spot stays on the phone.
+ */
+object Mosques {
+    private const val ENDPOINT = "https://overpass-api.de/api/interpreter"
+    /** Close first: Overpass returns an arbitrary set when there are more matches than the limit. */
+    private const val NEAR_M = 3_000
+    private const val WIDE_M = 10_000
+    private const val FEW = 10
+    private const val FETCH_LIMIT = 200
+    private const val SHOW_LIMIT = 60
+    private const val CACHE_MS = 10 * 60_000L
+    private const val CACHE_SIZE = 20
+    private const val TIMEOUT_MS = 30_000
+
+    private class Cached(val at: Long, val json: String)
+
+    private val cache = LinkedHashMap<String, Cached>()
+
+    /** Mosques nearest to [latitude], [longitude], closest first. Throws when the service can't be reached. */
+    suspend fun near(latitude: Double, longitude: Double): List<Mosque> = withContext(Dispatchers.IO) {
+        val roundedLat = round(latitude)
+        val roundedLon = round(longitude)
+        val close = parse(fetch(roundedLat, roundedLon, NEAR_M), latitude, longitude)
+        if (close.size >= FEW) close else parse(fetch(roundedLat, roundedLon, WIDE_M), latitude, longitude)
+    }
+
+    private fun fetch(roundedLat: Double, roundedLon: Double, radiusM: Int): String {
+        val key = "$roundedLat,$roundedLon,$radiusM"
+        val now = System.currentTimeMillis()
+        synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_MS }?.let { return it.json } }
+        val body = Http.get(ENDPOINT, listOf("data" to query(roundedLat, roundedLon, radiusM)), timeoutMs = TIMEOUT_MS)
+        synchronized(cache) {
+            cache[key] = Cached(now, body)
+            while (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
+        }
+        return body
+    }
+
+    internal fun round(value: Double): Double = Math.round(value * 100) / 100.0
+
+    internal fun query(latitude: Double, longitude: Double, radiusM: Int): String {
+        val around = String.format(Locale.ROOT, "around:%d,%.2f,%.2f", radiusM, latitude, longitude)
+        return """
+            [out:json][timeout:25];
+            (
+              nwr($around)["amenity"="place_of_worship"]["religion"="muslim"];
+              nwr($around)["building"="mosque"];
+            );
+            out center $FETCH_LIMIT;
+        """.trimIndent()
+    }
+
+    /** Turns Overpass's JSON into mosques sorted by distance from ([fromLatitude], [fromLongitude]). */
+    internal fun parse(json: String, fromLatitude: Double, fromLongitude: Double): List<Mosque> {
+        val root = JSONObject(json)
+        // Overpass reports a busy or timed-out query with a "remark" instead of an error status.
+        check(!root.has("remark")) { "Overpass: ${root.optString("remark")}" }
+        val elements = root.optJSONArray("elements") ?: return emptyList()
+        val found = ArrayList<Mosque>(elements.length())
+        for (i in 0 until elements.length()) {
+            val element = elements.getJSONObject(i)
+            // Nodes carry lat/lon themselves; ways and relations get a "center" from "out center".
+            val point = element.optJSONObject("center") ?: element
+            val latitude = point.optDouble("lat", Double.NaN)
+            val longitude = point.optDouble("lon", Double.NaN)
+            if (latitude.isNaN() || longitude.isNaN()) continue
+            val tags = element.optJSONObject("tags") ?: JSONObject()
+            found += Mosque(
+                name = tags.text("name").ifBlank { tags.text("name:tr") }.ifBlank { "İsimsiz cami" },
+                address = address(tags),
+                phone = tags.text("phone").ifBlank { tags.text("contact:phone") },
+                latitude = latitude,
+                longitude = longitude,
+                distanceKm = Qibla.distanceKm(fromLatitude, fromLongitude, latitude, longitude),
+            )
+        }
+        return found.sortedBy { it.distanceKm }.take(SHOW_LIMIT)
+    }
+
+    private fun address(tags: JSONObject): String {
+        val street = listOf(tags.text("addr:street"), tags.text("addr:housenumber")).filter { it.isNotBlank() }.joinToString(" ")
+        return listOf(
+            street,
+            tags.text("addr:neighbourhood").ifBlank { tags.text("addr:suburb") },
+            tags.text("addr:district").ifBlank { tags.text("addr:city") },
+        ).filter { it.isNotBlank() }.joinToString(", ")
+    }
+
+    private fun JSONObject.text(key: String): String = optString(key, "").trim()
+}
