@@ -61,8 +61,8 @@ object Mosques {
     }
 
     private fun fetch(latitude: Double, longitude: Double, radiusM: Int): String {
-        // Cache by about 10 m, so the same spot doesn't ask the server twice.
-        val key = String.format(Locale.ROOT, "%.4f,%.4f,%d", latitude, longitude, radiusM)
+        // Cache by about 100 m, so standing or walking a little does not ask the server again.
+        val key = String.format(Locale.ROOT, "%.3f,%.3f,%d", latitude, longitude, radiusM)
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_MS }?.let { return it.json } }
         val query = query(latitude, longitude, radiusM)

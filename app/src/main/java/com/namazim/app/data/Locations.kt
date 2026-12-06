@@ -11,6 +11,7 @@ import android.location.LocationManager
 import android.os.Build
 import android.os.CancellationSignal
 import android.os.Looper
+import android.os.SystemClock
 import androidx.core.content.ContextCompat
 import androidx.core.location.LocationManagerCompat
 import com.namazim.app.core.Qibla
@@ -18,6 +19,9 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
@@ -30,73 +34,123 @@ object Locations {
     val TURKISH: Locale = Locale.forLanguageTag("tr-TR")
     private val background = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
+    /** Any location permission: approximate is enough for prayer times. */
     fun hasPermission(context: Context): Boolean =
-        ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) ==
-            PackageManager.PERMISSION_GRANTED
+        granted(context, Manifest.permission.ACCESS_COARSE_LOCATION) || hasPrecise(context)
+
+    /** "Precise" location: needed for GPS and for positions better than a couple of kilometres. */
+    fun hasPrecise(context: Context): Boolean = granted(context, Manifest.permission.ACCESS_FINE_LOCATION)
+
+    private fun granted(context: Context, permission: String): Boolean =
+        ContextCompat.checkSelfPermission(context, permission) == PackageManager.PERMISSION_GRANTED
 
     fun isEnabled(context: Context): Boolean =
         LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
 
-    /** The device's position with a name for it; null if it can't be found. */
-    /** [fresh] skips a recent saved fix and asks the phone for a new one (for distances that must be exact). */
-    suspend fun current(context: Context, fresh: Boolean = false): Place? {
-        if (!hasPermission(context)) return null
-        val location = locate(context, fresh) ?: return null
-        // The phone's address service can hang without a connection: give up on the name after a while.
-        val named = background.async { describe(context, location.latitude, location.longitude) }
-        return withTimeoutOrNull(8_000) { named.await() }
-            ?: withContext(Dispatchers.IO) { describe(context, location.latitude, location.longitude, geocode = false) }
+    /** The device's position with a name for it; null if it can't be found. Any recent fix will do. */
+    suspend fun current(context: Context): Place? {
+        val fix = fix(context, maxAgeMs = 15 * 60_000L, goodEnoughM = 5_000f) ?: return null
+        return name(context, fix.latitude, fix.longitude)
     }
 
-    @SuppressLint("MissingPermission")
-    private suspend fun locate(context: Context, fresh: Boolean): Location? {
+    /**
+     * A reading of where the phone is, without a place name (so nothing waits for the address service).
+     *
+     * A saved reading is used if it is at most [maxAgeMs] old and within [goodEnoughM]. Otherwise every
+     * available source is asked at once, and the first reading within [goodEnoughM] wins; if none gets
+     * there before [timeoutMs], the most accurate one seen is returned. Null when nothing can be found.
+     */
+    suspend fun fix(context: Context, maxAgeMs: Long, goodEnoughM: Float, timeoutMs: Long = 12_000): Fix? {
+        if (!hasPermission(context)) return null
         val manager = context.getSystemService(LocationManager::class.java)
-        fun lastKnown(): Location? = manager.allProviders
-            .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
-            .maxByOrNull { it.time }
-        // A position from the last quarter hour is more than good enough for prayer times.
-        if (!fresh) lastKnown()?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }?.let { return it }
+        val saved = savedFixes(manager)
+        val now = SystemClock.elapsedRealtime()
+        saved.filter { Fix.reusable(it, now, maxAgeMs, goodEnoughM) }.minByOrNull { it.accuracyM }?.let { return it }
+
         val enabled = manager.getProviders(true)
-        val wanted = buildList {
+        val sources = buildList {
             if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)
             add(LocationManager.NETWORK_PROVIDER)
             add(LocationManager.GPS_PROVIDER)
         }.filter { it in enabled }
 
-        for (provider in wanted) {
-            val fix = withTimeoutOrNull(12_000) {
-                suspendCancellableCoroutine<Location?> { cont ->
-                    try {
-                        if (Build.VERSION.SDK_INT >= 30) {
-                            val cancel = CancellationSignal()
-                            cont.invokeOnCancellation { cancel.cancel() }
-                            manager.getCurrentLocation(provider, cancel, context.mainExecutor) { cont.resume(it) }
-                        } else {
-                            val listener = object : LocationListener {
-                                override fun onLocationChanged(location: Location) {
-                                    if (cont.isActive) cont.resume(location)
-                                }
-
-                                @Deprecated("Needed below Android 10")
-                                @Suppress("OVERRIDE_DEPRECATION")
-                                override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
-                                override fun onProviderEnabled(provider: String) = Unit
-                                override fun onProviderDisabled(provider: String) = Unit
+        var best: Fix? = null
+        if (sources.isNotEmpty()) {
+            withTimeoutOrNull(timeoutMs) {
+                coroutineScope {
+                    val readings = Channel<Fix?>(sources.size)
+                    val requests = sources.map { source -> launch { readings.send(request(manager, context, source)) } }
+                    repeat(sources.size) {
+                        val reading = readings.receive()
+                        if (reading != null) {
+                            val candidate = Fix.better(best, reading)
+                            best = candidate
+                            if (candidate.accuracyM <= goodEnoughM) {
+                                requests.forEach { it.cancel() }
+                                return@coroutineScope
                             }
-                            cont.invokeOnCancellation { manager.removeUpdates(listener) }
-                            @Suppress("DEPRECATION")
-                            manager.requestSingleUpdate(provider, listener, Looper.getMainLooper())
                         }
-                    } catch (_: SecurityException) {
-                        cont.resume(null)
-                    } catch (_: IllegalArgumentException) {
-                        cont.resume(null)
                     }
                 }
             }
-            if (fix != null) return fix
         }
-        return lastKnown()
+        // Nothing new in time: an older saved reading is still better than none.
+        return best ?: saved.maxByOrNull { it.takenAtMs }
+    }
+
+    @SuppressLint("MissingPermission")
+    private fun savedFixes(manager: LocationManager): List<Fix> = manager.allProviders.mapNotNull { provider ->
+        runCatching { manager.getLastKnownLocation(provider) }.getOrNull()?.toFix()
+    }
+
+    private fun Location.toFix() = Fix(
+        latitude = latitude,
+        longitude = longitude,
+        accuracyM = if (hasAccuracy()) accuracy else Fix.UNKNOWN_ACCURACY_M,
+        takenAtMs = elapsedRealtimeNanos / 1_000_000,
+    )
+
+    /** One reading from one source; null if that source can't give one. */
+    @SuppressLint("MissingPermission")
+    private suspend fun request(manager: LocationManager, context: Context, source: String): Fix? =
+        suspendCancellableCoroutine { cont ->
+            try {
+                if (Build.VERSION.SDK_INT >= 30) {
+                    val cancel = CancellationSignal()
+                    cont.invokeOnCancellation { cancel.cancel() }
+                    manager.getCurrentLocation(source, cancel, context.mainExecutor) { location ->
+                        if (cont.isActive) cont.resume(location?.toFix())
+                    }
+                } else {
+                    val listener = object : LocationListener {
+                        override fun onLocationChanged(location: Location) {
+                            if (cont.isActive) cont.resume(location.toFix())
+                        }
+
+                        @Deprecated("Needed below Android 10")
+                        @Suppress("OVERRIDE_DEPRECATION")
+                        override fun onStatusChanged(provider: String?, status: Int, extras: android.os.Bundle?) = Unit
+                        override fun onProviderEnabled(provider: String) = Unit
+                        override fun onProviderDisabled(provider: String) = Unit
+                    }
+                    cont.invokeOnCancellation { manager.removeUpdates(listener) }
+                    @Suppress("DEPRECATION")
+                    manager.requestSingleUpdate(source, listener, Looper.getMainLooper())
+                }
+            } catch (_: SecurityException) {
+                // Only approximate location is allowed: GPS is not available to the app.
+                if (cont.isActive) cont.resume(null)
+            } catch (_: IllegalArgumentException) {
+                if (cont.isActive) cont.resume(null)
+            }
+        }
+
+    /** Names a position, giving up on the phone's address service after a while. */
+    suspend fun name(context: Context, latitude: Double, longitude: Double): Place {
+        // The phone's address service can hang without a connection: give up on the name after a while.
+        val named = background.async { describe(context, latitude, longitude) }
+        return withTimeoutOrNull(8_000) { named.await() }
+            ?: withContext(Dispatchers.IO) { describe(context, latitude, longitude, geocode = false) }
     }
 
     /** Names a position: the phone's geocoder, else the nearest province centre. */

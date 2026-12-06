@@ -238,14 +238,16 @@ fun HomeScreen(open: (String) -> Unit) {
 private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
     val context = LocalContext.current
     val nearest by produceState<Mosque?>(null, place) {
-        // The exact position when the phone can give it now; the saved place otherwise.
-        val here = if (Locations.hasPermission(context) && Locations.isEnabled(context)) {
-            Locations.current(context.applicationContext, fresh = true)
+        // The phone's position when it can give one (a reading under two minutes old is reused, so coming back to
+        // the home screen does not start the GPS again); the saved place otherwise.
+        val fix = if (Locations.hasPermission(context) && Locations.isEnabled(context)) {
+            Locations.fix(context.applicationContext, maxAgeMs = 120_000, goodEnoughM = 100f)
         } else {
             null
         }
-        val from = here ?: place
-        value = runCatching { Mosques.near(from.latitude, from.longitude).firstOrNull() }.getOrNull()
+        val latitude = fix?.latitude ?: place.latitude
+        val longitude = fix?.longitude ?: place.longitude
+        value = runCatching { Mosques.near(latitude, longitude).firstOrNull() }.getOrNull()
     }
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),

@@ -28,17 +28,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.namazim.app.app
 import com.namazim.app.data.Locations
 import com.namazim.app.data.Mosque
@@ -47,6 +52,7 @@ import com.namazim.app.data.Place
 import com.namazim.app.ui.Line
 import com.namazim.app.ui.Page
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.roundToInt
@@ -84,6 +90,11 @@ private fun callMosque(context: Context, phone: String) {
     val number = phone.substringBefore(';').trim()
     runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.fromParts("tel", number, null))) }
         .onFailure { say(context, "Telefon uygulaması açılamadı.") }
+}
+
+private fun openAppSettings(context: Context) {
+    val uri = Uri.fromParts("package", context.packageName, null)
+    runCatching { context.startActivity(Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, uri)) }
 }
 
 private fun openAttribution(context: Context) {
@@ -125,12 +136,21 @@ fun MosqueScreen(onBack: () -> Unit) {
     var status by remember { mutableStateOf(Status.Looking) }
     var locating by remember { mutableStateOf(false) }
     var exact by remember { mutableStateOf(false) }
+    var searching by remember { mutableStateOf<Job?>(null) }
+    // How far off the position may be, in metres; null when the search starts from the saved place.
+    var accuracy by remember { mutableStateOf<Float?>(null) }
+    var precise by remember { mutableStateOf(Locations.hasPrecise(context)) }
+    // The permission is asked for once on opening; after that only the button asks again.
+    var asked by rememberSaveable { mutableStateOf(false) }
 
-    fun search(from: Place, isExact: Boolean = false) {
+    fun search(from: Place, isExact: Boolean = false, accuracyM: Float? = null) {
         origin = from
         exact = isExact
+        accuracy = accuracyM
         status = Status.Looking
-        scope.launch {
+        // Only the newest search may fill the list: a slower older one must not overwrite it.
+        searching?.cancel()
+        searching = scope.launch {
             runCatching { Mosques.near(from.latitude, from.longitude) }
                 .onSuccess {
                     mosques = it
@@ -152,26 +172,69 @@ fun MosqueScreen(onBack: () -> Unit) {
         }
         scope.launch {
             locating = true
-            // A fresh fix, not a saved one: distances must start from where the phone is now.
-            val here = Locations.current(context.applicationContext, fresh = true)
+            // A recent accurate reading is reused (walking a minute moves under 100 m); otherwise ask the phone.
+            val fix = Locations.fix(context.applicationContext, maxAgeMs = 45_000, goodEnoughM = 50f)
             locating = false
-            if (here != null) {
-                search(here, isExact = true)
-            } else {
+            if (fix == null) {
                 say(context, "Anlık konum alınamadı; kayıtlı yer kullanılıyor.")
                 search(app.settings.value.place)
+                return@launch
+            }
+            // Search at once; the place name arrives later so the list never waits for the address service.
+            val here = Place("Anlık konumunuz", "", fix.latitude, fix.longitude, fromDevice = true)
+            search(here, isExact = true, accuracyM = fix.accuracyM)
+            scope.launch {
+                val named = Locations.name(context.applicationContext, fix.latitude, fix.longitude)
+                if (origin?.latitude == here.latitude && origin?.longitude == here.longitude) origin = named
             }
         }
     }
 
-    val permission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) locate() else say(context, "Konum izni verilmedi. Seçili yer için arama yapılıyor.")
+    var upgrading by remember { mutableStateOf(false) }
+    val permissions = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
+        precise = Locations.hasPrecise(context)
+        if (Locations.hasPermission(context)) {
+            locate()
+            if (upgrading && !precise) {
+                // The system won't ask again: the person can still allow it in the app's settings.
+                say(context, "Ayarlar > İzinler > Konum'dan \"Tam konum kullan\"ı açın.")
+                openAppSettings(context)
+            }
+        } else {
+            say(context, "Konum izni verilmedi. Kayıtlı yer için arama yapılıyor.")
+        }
+        upgrading = false
     }
 
-    // Opening the list uses the exact position whenever the phone can give it; the saved place is only a fallback.
+    fun askPermission() {
+        permissions.launch(arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION))
+    }
+
+    // Back from the app's settings with precise location switched on: look up the position again.
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && !precise && Locations.hasPrecise(context)) {
+                precise = true
+                if (Locations.isEnabled(context)) locate()
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+
+    // Opening the list starts from the exact position whenever the phone can give it; the saved place is the fallback.
     LaunchedEffect(Unit) {
-        if (Locations.hasPermission(context) && Locations.isEnabled(context)) locate()
-        else search(app.settings.value.place)
+        when {
+            Locations.hasPermission(context) && Locations.isEnabled(context) -> locate()
+            else -> {
+                search(app.settings.value.place)
+                if (!Locations.hasPermission(context) && !asked) {
+                    asked = true
+                    askPermission()
+                }
+            }
+        }
     }
 
     Page("Yakındaki camiler", onBack) { padding ->
@@ -187,10 +250,37 @@ fun MosqueScreen(onBack: () -> Unit) {
                         origin?.let { if (it.detail.isBlank()) it.name else "${it.name}, ${it.detail}" } ?: "—",
                         style = MaterialTheme.typography.bodyLarge,
                     )
+                    accuracy?.let { meters ->
+                        Text(
+                            "Konum doğruluğu: yaklaşık ${meters.roundToInt()} m",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    if (Locations.hasPermission(context) && !precise) {
+                        // Approximate location is blurred by the system: distances would be off by hundreds of metres.
+                        Text(
+                            "Yaklaşık konum izni verdiniz; camilerin uzaklığı yüzlerce metre şaşabilir.",
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedButton(
+                            onClick = {
+                                upgrading = true
+                                askPermission()
+                            },
+                            modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                        ) { Text("Tam konum izni ver") }
+                    } else if (accuracy != null && accuracy!! > 150f) {
+                        Text(
+                            "Konum doğruluğu düşük. Açık alanda ve GPS açıkken tekrar deneyin.",
+                            Modifier.padding(top = 8.dp),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    }
                     Button(
                         onClick = {
-                            if (Locations.hasPermission(context)) locate()
-                            else permission.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                            if (Locations.hasPermission(context)) locate() else askPermission()
                         },
                         enabled = !locating,
                         modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
