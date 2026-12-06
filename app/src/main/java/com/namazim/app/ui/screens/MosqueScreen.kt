@@ -57,7 +57,7 @@ private fun say(context: Context, message: String) {
     Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 }
 
-private fun distanceText(km: Double): String =
+internal fun distanceText(km: Double): String =
     if (km < 1) "${(km * 1000).roundToInt()} m" else String.format(Locations.TURKISH, "%.1f km", km)
 
 /** Opens Google Maps with the mosque as the destination; the browser is the fallback. */
@@ -202,7 +202,9 @@ fun MosqueScreen(onBack: () -> Unit) {
                 }
                 Status.Failed -> item {
                     Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                        Text("Camiler listelenemedi; internet bağlantınızı kontrol edin.")
+                        Text(
+                "Cami bilgisi sunucuları şu an yanıt vermiyor (çok kullanılıyor olabilir). Bir dakika sonra tekrar deneyin.",
+            )
                         OutlinedButton(
                             onClick = { origin?.let { search(it) } },
                             modifier = Modifier.padding(top = 8.dp),

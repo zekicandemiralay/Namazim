@@ -25,6 +25,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.NotificationsOff
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -34,6 +35,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,11 +51,15 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.namazim.app.app
+import com.namazim.app.data.Mosque
+import com.namazim.app.data.Mosques
+import com.namazim.app.data.Place
 import com.namazim.app.core.Hijri
 import com.namazim.app.core.Moment
 import com.namazim.app.core.Namaz
@@ -108,6 +114,8 @@ fun HomeScreen(open: (String) -> Unit) {
                 }
             }
         }
+
+        item { NearestMosqueCard(settings.place) { open("camiler") } }
 
         item {
             Card(
@@ -221,6 +229,39 @@ fun HomeScreen(open: (String) -> Unit) {
             onPick = { app.tracker.set(date, namaz, it) },
             onDismiss = { editing = null },
         )
+    }
+}
+
+/** A shortcut to the mosque list that names the nearest mosque once it is found. */
+@Composable
+private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
+    val nearest by produceState<Mosque?>(null, place) {
+        value = runCatching { Mosques.near(place.latitude, place.longitude).firstOrNull() }.getOrNull()
+    }
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+    ) {
+        Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Place, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Yakındaki camiler", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
+                Spacer(Modifier.height(4.dp))
+                val mosque = nearest
+                if (mosque == null) {
+                    Text("Listeyi görmek için dokunun", style = MaterialTheme.typography.bodyLarge)
+                } else {
+                    Text(
+                        "${mosque.name} · ${distanceText(mosque.distanceKm)}",
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
     }
 }
 

@@ -21,7 +21,15 @@ data class Mosque(
  * The position sent is rounded to about 1 km, so the exact spot stays on the phone.
  */
 object Mosques {
-    private const val ENDPOINT = "https://overpass-api.de/api/interpreter"
+    /**
+     * Public Overpass servers, tried in order. Any of them may be busy (502/504) or have a broken
+     * database while still answering 200 with an HTML error page, so the next one is tried.
+     */
+    private val ENDPOINTS = listOf(
+        "https://overpass-api.de/api/interpreter",
+        "https://overpass.openstreetmap.fr/api/interpreter",
+        "https://overpass.kumi.systems/api/interpreter",
+    )
     /** Close first: Overpass returns an arbitrary set when there are more matches than the limit. */
     private const val NEAR_M = 3_000
     private const val WIDE_M = 10_000
@@ -30,7 +38,7 @@ object Mosques {
     private const val SHOW_LIMIT = 60
     private const val CACHE_MS = 10 * 60_000L
     private const val CACHE_SIZE = 20
-    private const val TIMEOUT_MS = 30_000
+    private const val TIMEOUT_MS = 20_000
 
     private class Cached(val at: Long, val json: String)
 
@@ -48,12 +56,24 @@ object Mosques {
         val key = "$roundedLat,$roundedLon,$radiusM"
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_MS }?.let { return it.json } }
-        val body = Http.get(ENDPOINT, listOf("data" to query(roundedLat, roundedLon, radiusM)), timeoutMs = TIMEOUT_MS)
-        synchronized(cache) {
-            cache[key] = Cached(now, body)
-            while (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
+        val query = query(roundedLat, roundedLon, radiusM)
+        var failure: Exception? = null
+        for (endpoint in ENDPOINTS) {
+            val body = try {
+                Http.get(endpoint, listOf("data" to query), timeoutMs = TIMEOUT_MS).also {
+                    check(!JSONObject(it).has("remark")) { "Overpass remark" }
+                }
+            } catch (e: Exception) {
+                failure = e
+                continue
+            }
+            synchronized(cache) {
+                cache[key] = Cached(now, body)
+                while (cache.size > CACHE_SIZE) cache.remove(cache.keys.first())
+            }
+            return body
         }
-        return body
+        throw failure ?: IllegalStateException("No Overpass server answered")
     }
 
     internal fun round(value: Double): Double = Math.round(value * 100) / 100.0
@@ -61,7 +81,7 @@ object Mosques {
     internal fun query(latitude: Double, longitude: Double, radiusM: Int): String {
         val around = String.format(Locale.ROOT, "around:%d,%.2f,%.2f", radiusM, latitude, longitude)
         return """
-            [out:json][timeout:25];
+            [out:json][timeout:20];
             (
               nwr($around)["amenity"="place_of_worship"]["religion"="muslim"];
               nwr($around)["building"="mosque"];
