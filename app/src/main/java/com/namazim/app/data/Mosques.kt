@@ -18,7 +18,7 @@ data class Mosque(
 
 /**
  * Mosques around a position from OpenStreetMap's Overpass service (© OpenStreetMap contributors, ODbL).
- * The position sent is rounded to about 1 km, so the exact spot stays on the phone.
+ * The exact position is sent, so the distances and the nearest mosque are exact.
  */
 object Mosques {
     /**
@@ -30,15 +30,17 @@ object Mosques {
         "https://overpass.openstreetmap.fr/api/interpreter",
         "https://overpass.kumi.systems/api/interpreter",
     )
-    /** Close first: Overpass returns an arbitrary set when there are more matches than the limit. */
-    private const val NEAR_M = 3_000
-    private const val WIDE_M = 10_000
+    /**
+     * Smallest ring first. Overpass returns an arbitrary [FETCH_LIMIT] matches when there are more, so
+     * only a ring that is not cut short gives the exact nearest mosques.
+     */
+    private val RINGS_M = listOf(500, 1_500, 4_000, 10_000)
     private const val FEW = 10
     private const val FETCH_LIMIT = 200
     private const val SHOW_LIMIT = 60
     private const val CACHE_MS = 10 * 60_000L
     private const val CACHE_SIZE = 20
-    private const val TIMEOUT_MS = 20_000
+    private const val TIMEOUT_MS = 40_000
 
     private class Cached(val at: Long, val json: String)
 
@@ -46,17 +48,24 @@ object Mosques {
 
     /** Mosques nearest to [latitude], [longitude], closest first. Throws when the service can't be reached. */
     suspend fun near(latitude: Double, longitude: Double): List<Mosque> = withContext(Dispatchers.IO) {
-        val roundedLat = round(latitude)
-        val roundedLon = round(longitude)
-        val close = parse(fetch(roundedLat, roundedLon, NEAR_M), latitude, longitude)
-        if (close.size >= FEW) close else parse(fetch(roundedLat, roundedLon, WIDE_M), latitude, longitude)
+        var found: List<Mosque> = emptyList()
+        for (radius in RINGS_M) {
+            val body = fetch(latitude, longitude, radius)
+            val count = JSONObject(body).optJSONArray("elements")?.length() ?: 0
+            found = parse(body, latitude, longitude)
+            // Cut short: a dense area, so this is the closest set Overpass gave; a wider ring would be cut too.
+            if (count >= FETCH_LIMIT) return@withContext found
+            if (found.size >= FEW) return@withContext found
+        }
+        found
     }
 
-    private fun fetch(roundedLat: Double, roundedLon: Double, radiusM: Int): String {
-        val key = "$roundedLat,$roundedLon,$radiusM"
+    private fun fetch(latitude: Double, longitude: Double, radiusM: Int): String {
+        // Cache by about 10 m, so the same spot doesn't ask the server twice.
+        val key = String.format(Locale.ROOT, "%.4f,%.4f,%d", latitude, longitude, radiusM)
         val now = System.currentTimeMillis()
         synchronized(cache) { cache[key]?.takeIf { now - it.at < CACHE_MS }?.let { return it.json } }
-        val query = query(roundedLat, roundedLon, radiusM)
+        val query = query(latitude, longitude, radiusM)
         var failure: Exception? = null
         for (endpoint in ENDPOINTS) {
             val body = try {
@@ -76,12 +85,10 @@ object Mosques {
         throw failure ?: IllegalStateException("No Overpass server answered")
     }
 
-    internal fun round(value: Double): Double = Math.round(value * 100) / 100.0
-
     internal fun query(latitude: Double, longitude: Double, radiusM: Int): String {
-        val around = String.format(Locale.ROOT, "around:%d,%.2f,%.2f", radiusM, latitude, longitude)
+        val around = String.format(Locale.ROOT, "around:%d,%.5f,%.5f", radiusM, latitude, longitude)
         return """
-            [out:json][timeout:20];
+            [out:json][timeout:30];
             (
               nwr($around)["amenity"="place_of_worship"]["religion"="muslim"];
               nwr($around)["building"="mosque"];

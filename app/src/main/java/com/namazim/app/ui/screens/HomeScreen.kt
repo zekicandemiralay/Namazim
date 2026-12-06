@@ -66,6 +66,7 @@ import com.namazim.app.core.Namaz
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
 import com.namazim.app.data.Content
+import com.namazim.app.data.Locations
 import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.PrayerStatus
 import com.namazim.app.ui.Format
@@ -235,8 +236,16 @@ fun HomeScreen(open: (String) -> Unit) {
 /** A shortcut to the mosque list that names the nearest mosque once it is found. */
 @Composable
 private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
+    val context = LocalContext.current
     val nearest by produceState<Mosque?>(null, place) {
-        value = runCatching { Mosques.near(place.latitude, place.longitude).firstOrNull() }.getOrNull()
+        // The exact position when the phone can give it now; the saved place otherwise.
+        val here = if (Locations.hasPermission(context) && Locations.isEnabled(context)) {
+            Locations.current(context.applicationContext, fresh = true)
+        } else {
+            null
+        }
+        val from = here ?: place
+        value = runCatching { Mosques.near(from.latitude, from.longitude).firstOrNull() }.getOrNull()
     }
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),

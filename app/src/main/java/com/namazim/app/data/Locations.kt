@@ -38,9 +38,10 @@ object Locations {
         LocationManagerCompat.isLocationEnabled(context.getSystemService(LocationManager::class.java))
 
     /** The device's position with a name for it; null if it can't be found. */
-    suspend fun current(context: Context): Place? {
+    /** [fresh] skips a recent saved fix and asks the phone for a new one (for distances that must be exact). */
+    suspend fun current(context: Context, fresh: Boolean = false): Place? {
         if (!hasPermission(context)) return null
-        val location = locate(context) ?: return null
+        val location = locate(context, fresh) ?: return null
         // The phone's address service can hang without a connection: give up on the name after a while.
         val named = background.async { describe(context, location.latitude, location.longitude) }
         return withTimeoutOrNull(8_000) { named.await() }
@@ -48,13 +49,13 @@ object Locations {
     }
 
     @SuppressLint("MissingPermission")
-    private suspend fun locate(context: Context): Location? {
+    private suspend fun locate(context: Context, fresh: Boolean): Location? {
         val manager = context.getSystemService(LocationManager::class.java)
         fun lastKnown(): Location? = manager.allProviders
             .mapNotNull { runCatching { manager.getLastKnownLocation(it) }.getOrNull() }
             .maxByOrNull { it.time }
         // A position from the last quarter hour is more than good enough for prayer times.
-        lastKnown()?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }?.let { return it }
+        if (!fresh) lastKnown()?.takeIf { System.currentTimeMillis() - it.time < 15 * 60_000L }?.let { return it }
         val enabled = manager.getProviders(true)
         val wanted = buildList {
             if (Build.VERSION.SDK_INT >= 31) add(LocationManager.FUSED_PROVIDER)

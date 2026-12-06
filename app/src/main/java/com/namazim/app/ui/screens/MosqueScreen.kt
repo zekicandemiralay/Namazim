@@ -124,9 +124,11 @@ fun MosqueScreen(onBack: () -> Unit) {
     var mosques by remember { mutableStateOf<List<Mosque>>(emptyList()) }
     var status by remember { mutableStateOf(Status.Looking) }
     var locating by remember { mutableStateOf(false) }
+    var exact by remember { mutableStateOf(false) }
 
-    fun search(from: Place) {
+    fun search(from: Place, isExact: Boolean = false) {
         origin = from
+        exact = isExact
         status = Status.Looking
         scope.launch {
             runCatching { Mosques.near(from.latitude, from.longitude) }
@@ -150,9 +152,15 @@ fun MosqueScreen(onBack: () -> Unit) {
         }
         scope.launch {
             locating = true
-            val here = Locations.current(context.applicationContext)
+            // A fresh fix, not a saved one: distances must start from where the phone is now.
+            val here = Locations.current(context.applicationContext, fresh = true)
             locating = false
-            if (here != null) search(here) else say(context, "Konum bulunamadı. Konum servisini açıp tekrar deneyin.")
+            if (here != null) {
+                search(here, isExact = true)
+            } else {
+                say(context, "Anlık konum alınamadı; kayıtlı yer kullanılıyor.")
+                search(app.settings.value.place)
+            }
         }
     }
 
@@ -160,14 +168,21 @@ fun MosqueScreen(onBack: () -> Unit) {
         if (granted) locate() else say(context, "Konum izni verilmedi. Seçili yer için arama yapılıyor.")
     }
 
-    // Start from the place already chosen; the phone's own position is one tap away.
-    LaunchedEffect(Unit) { search(app.settings.value.place) }
+    // Opening the list uses the exact position whenever the phone can give it; the saved place is only a fallback.
+    LaunchedEffect(Unit) {
+        if (Locations.hasPermission(context) && Locations.isEnabled(context)) locate()
+        else search(app.settings.value.place)
+    }
 
     Page("Yakındaki camiler", onBack) { padding ->
         LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
             item {
                 Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    Text("Aranan yer", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+                    Text(
+                        if (exact) "Anlık konumunuz" else "Aranan yer",
+                        style = MaterialTheme.typography.titleSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
                     Text(
                         origin?.let { if (it.detail.isBlank()) it.name else "${it.name}, ${it.detail}" } ?: "—",
                         style = MaterialTheme.typography.bodyLarge,

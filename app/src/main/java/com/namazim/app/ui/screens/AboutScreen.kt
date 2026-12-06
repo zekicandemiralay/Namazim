@@ -44,8 +44,8 @@ fun AboutScreen(onBack: () -> Unit) {
             )
             Paragraph(
                 "İnternete yalnızca şunlar için bağlanılır: hava durumu ve şehir araması (Open-Meteo; konum yaklaşık " +
-                    "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konum yine yaklaşık 1 km " +
-                    "hassasiyetle gönderilir). Yer adını bulmak için Android'in adres servisi kullanılır.",
+                    "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konumunuz tam olarak " +
+                    "gönderilir). Yer adını bulmak için Android'in adres servisi kullanılır.",
             )
             Paragraph(
                 "Yol tarifi ve \"Ara\" düğmeleri sizi Google Haritalar ya da telefon uygulamasına götürür; orada " +

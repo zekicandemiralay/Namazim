@@ -62,17 +62,10 @@ class MosquesTest {
     }
 
     @Test
-    fun queryAsksForBothTaggingStylesAroundARoundedPoint() {
+    fun queryAsksForBothTaggingStylesAroundTheExactPoint() {
         val q = Mosques.query(39.92104, 32.85401, 3000)
-        assertTrue(q.contains("nwr(around:3000,39.92,32.85)[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"]"))
-        assertTrue(q.contains("nwr(around:3000,39.92,32.85)[\"building\"=\"mosque\"]"))
+        assertTrue(q.contains("nwr(around:3000,39.92104,32.85401)[\"amenity\"=\"place_of_worship\"][\"religion\"=\"muslim\"]"))
+        assertTrue(q.contains("nwr(around:3000,39.92104,32.85401)[\"building\"=\"mosque\"]"))
         assertTrue(q.contains("out center 200;"))
-    }
-
-    @Test
-    fun coordinatesSentAreRoundedToAboutAKilometre() {
-        assertEquals(39.92, Mosques.round(39.9213), 0.0)
-        assertEquals(32.85, Mosques.round(32.8454), 0.0)
-        assertEquals(32.83, Mosques.round(32.8349), 0.0)
     }
 }
