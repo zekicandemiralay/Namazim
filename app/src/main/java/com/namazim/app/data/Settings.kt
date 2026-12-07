@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import com.namazim.app.core.Namaz
 import com.namazim.app.core.Vakit
 import com.namazim.app.core.YatsiEnd
+import com.namazim.app.wallpaper.OverlayPosition
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -56,6 +57,9 @@ data class Settings(
     val backdrop: String = "ortakoy",
     /** Draw rain, snow, fog and stars over the photo. */
     val wallpaperEffects: Boolean = true,
+    /** Show the next ezan, the weather and the day's times on the wallpaper. */
+    val wallpaperOverlay: Boolean = true,
+    val overlayPosition: OverlayPosition = OverlayPosition.MIDDLE,
 ) {
     fun notifyMode(v: Vakit): NotifyMode = notify[v] ?: if (v == Vakit.GUNES) NotifyMode.OFF else NotifyMode.SOUND
 }
@@ -97,6 +101,8 @@ class SettingsStore(context: Context) {
                 ?: d.wallpaperTarget,
             backdrop = prefs.getString("backdrop", null) ?: d.backdrop,
             wallpaperEffects = prefs.getBoolean("wallpaperEffects", d.wallpaperEffects),
+            wallpaperOverlay = prefs.getBoolean("wallpaperOverlay", d.wallpaperOverlay),
+            overlayPosition = enumOrNull<OverlayPosition>(prefs.getString("overlayPosition", null)) ?: d.overlayPosition,
         )
     }
 
@@ -119,6 +125,8 @@ class SettingsStore(context: Context) {
         e.putString("wallpaperTarget", s.wallpaperTarget.name)
         e.putString("backdrop", s.backdrop)
         e.putBoolean("wallpaperEffects", s.wallpaperEffects)
+        e.putBoolean("wallpaperOverlay", s.wallpaperOverlay)
+        e.putString("overlayPosition", s.overlayPosition.name)
         e.apply()
     }
 

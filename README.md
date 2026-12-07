@@ -11,7 +11,8 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Widget'lar:** sıradaki vakit; günün vakitleri (dokunarak işaretleme); ayet ve hadis.
 - **Arka plan:** seçtiğiniz tek bir cami fotoğrafı hep kalır; gökyüzü, ışık, yağmur, kar ve sis o anki saate ve havaya
   göre üzerine çizilir (gündüz, akşam kızıllığı, yıldızlı gece, fırtına…). Dört resim; durağan ya da canlı duvar kağıdı.
-- **Hava durumu:** saatlik ve 10 günlük, hava kalitesi.
+- **Hava durumu:** saatlik ve 10 günlük, hava kalitesi; her vaktin yanında o vakitteki hava ve sıcaklık.
+- **Duvar kağıdında vakit bilgisi:** sıradaki ezan, hava durumu ve günün vakitleri (üst, orta ya da alt; kapatılabilir).
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
   Kur'an'dan dualar, ayetler ve Nevevî'nin Kırk Hadis'inden hadisler.
 

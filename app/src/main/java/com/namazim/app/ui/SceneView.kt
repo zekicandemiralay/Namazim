@@ -22,6 +22,9 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import com.namazim.app.wallpaper.Backdrop
 import com.namazim.app.wallpaper.BackdropImage
+import com.namazim.app.wallpaper.Overlay
+import com.namazim.app.wallpaper.OverlayPainter
+import com.namazim.app.wallpaper.OverlayPosition
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.SceneRenderer
 import com.namazim.app.wallpaper.loadBackdrop
@@ -42,6 +45,8 @@ fun SceneView(
     animate: Boolean = true,
     focus: Boolean = false,
     readable: Boolean = true,
+    overlay: Overlay? = null,
+    overlayPosition: OverlayPosition = OverlayPosition.MIDDLE,
 ) {
     val context = LocalContext.current
     var area by remember { mutableStateOf(IntSize.Zero) }
@@ -51,6 +56,9 @@ fun SceneView(
         }
     }
     val renderer = remember(scene, effects) { SceneRenderer(scene, effects) }
+    val panel = remember(overlay, overlayPosition, area) {
+        if (overlay == null || area == IntSize.Zero) null else OverlayPainter.render(overlay, area.width, area.height, overlayPosition)
+    }
     var time by remember { mutableFloatStateOf(1.3f) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(renderer, animate, owner) {
@@ -67,6 +75,7 @@ fun SceneView(
     Canvas(modifier.clipToBounds().onSizeChanged { area = it }) {
         drawIntoCanvas {
             renderer.draw(it.nativeCanvas, image, area.width, area.height, time, focus = focus, readable = readable)
+            panel?.let { p -> it.nativeCanvas.drawBitmap(p.bitmap, p.x, p.y, null) }
         }
     }
 }

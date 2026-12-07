@@ -13,8 +13,8 @@ import com.namazim.app.data.WallpaperMode
 import com.namazim.app.data.WallpaperTarget
 import kotlin.math.max
 
-/** What should be on screen now: the chosen picture and the conditions to paint on it. */
-data class Current(val scene: Scene, val backdrop: Backdrop)
+/** What should be on screen now: the chosen picture, the conditions to paint on it, and the panel if wanted. */
+data class Current(val scene: Scene, val backdrop: Backdrop, val overlay: Overlay? = null)
 
 /** The still wallpapers (the animated one is [NamazimWallpaperService]). */
 object Wallpapers {
@@ -23,8 +23,11 @@ object Wallpapers {
     fun current(context: Context, settings: Settings = context.app.settings.value): Current {
         val app = context.app
         val now = System.currentTimeMillis()
-        val scene = Scene.of(Scene.slotAt(now, app.timeline(settings)), app.weather.cached(settings.place)?.codeAt(now))
-        return Current(scene, Content.backdrop(context, settings.backdrop))
+        val timeline = app.timeline(settings)
+        val forecast = app.weather.cached(settings.place)
+        val scene = Scene.of(Scene.slotAt(now, timeline), forecast?.codeAt(now))
+        val overlay = if (settings.wallpaperOverlay) Overlays.build(timeline, forecast, now) else null
+        return Current(scene, Content.backdrop(context, settings.backdrop), overlay)
     }
 
     fun screenSize(context: Context): Pair<Int, Int> {
@@ -76,14 +79,20 @@ object Wallpapers {
         val scene = current.scene
         val key = listOf(
             current.backdrop.id, scene.slot, scene.sky, scene.storm, scene.cloud, scene.intensity,
-            settings.wallpaperEffects, which, width, height,
+            settings.wallpaperEffects, which, width, height, current.overlay, settings.overlayPosition,
         ).joinToString("|")
         if (!force && key == prefs.getString("key", null)) return true
 
         return runCatching {
             val image = loadBackdrop(context, current.backdrop, width, height) ?: error("picture missing")
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-            SceneRenderer(scene, settings.wallpaperEffects).draw(Canvas(bitmap), image, width, height, time = 1.3f)
+            val canvas = Canvas(bitmap)
+            SceneRenderer(scene, settings.wallpaperEffects).draw(canvas, image, width, height, time = 1.3f)
+            current.overlay?.let {
+                val panel = OverlayPainter.render(it, width, height, settings.overlayPosition)
+                canvas.drawBitmap(panel.bitmap, panel.x, panel.y, null)
+                panel.bitmap.recycle()
+            }
             manager.setBitmap(bitmap, null, true, which)
             bitmap.recycle()
             prefs.edit()

@@ -49,6 +49,11 @@ class PreviewActivity : Activity() {
                 runOnUiThread { finish() }
                 return@thread
             }
+            if (intent.getBooleanExtra("overlayOnly", false)) {
+                overlays(File(folder, "overlay.png"))
+                runOnUiThread { finish() }
+                return@thread
+            }
             if (intent.getBooleanExtra("widgetsOnly", false)) {
                 runOnUiThread {
                     widgets(File(folder, "widgets.png"))
@@ -63,6 +68,42 @@ class PreviewActivity : Activity() {
             Log.i("Previews", "finished")
             runOnUiThread { finish() }
         }
+    }
+
+    /** The prayer-times panel on every picture, at the three positions, under the real hour and weather. */
+    private fun overlays(file: File) {
+        val width = 1080
+        val height = 2400
+        val app = applicationContext as com.namazim.app.NamazimApp
+        val settings = app.settings.value
+        val now = System.currentTimeMillis()
+        val timeline = app.timeline(settings)
+        val forecast = app.weather.cached(settings.place)
+        val overlay = com.namazim.app.wallpaper.Overlays.build(timeline, forecast, now)
+        val scene = Scene.of(Scene.slotAt(now, timeline), forecast?.codeAt(now))
+        val backdrops = Content.backdrops(this)
+        val cols = com.namazim.app.wallpaper.OverlayPosition.entries.size
+        val cellW = width / 2
+        val cellH = height / 2
+        val sheet = Bitmap.createBitmap(cols * cellW + (cols - 1) * 8, backdrops.size * (cellH + 8), Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(Color.WHITE)
+        val full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val filtered = Paint(Paint.FILTER_BITMAP_FLAG)
+        backdrops.forEachIndexed { row, backdrop ->
+            val image = loadBackdrop(this, backdrop, width, height) ?: return@forEachIndexed
+            com.namazim.app.wallpaper.OverlayPosition.entries.forEachIndexed { col, position ->
+                SceneRenderer(scene, effects = true).draw(Canvas(full), image, width, height, time = 1.3f)
+                val panel = com.namazim.app.wallpaper.OverlayPainter.render(overlay, width, height, position)
+                Canvas(full).drawBitmap(panel.bitmap, panel.x, panel.y, null)
+                val x = col * (cellW + 8)
+                val y = row * (cellH + 8)
+                canvas.drawBitmap(full, null, Rect(x, y, x + cellW, y + cellH), filtered)
+            }
+        }
+        file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        full.recycle()
+        sheet.recycle()
     }
 
     /** The two vakit widgets as the launcher would draw them, at a few sizes. */

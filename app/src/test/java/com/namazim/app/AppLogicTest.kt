@@ -12,10 +12,13 @@ import com.namazim.app.notify.AlarmType
 import com.namazim.app.notify.Planner
 import com.namazim.app.ui.Format
 import com.namazim.app.wallpaper.Backdrop
+import com.namazim.app.wallpaper.Overlays
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.TimeSlot
+import com.namazim.app.weather.Conditions
 import com.namazim.app.weather.Forecast
 import com.namazim.app.weather.Glyph
+import com.namazim.app.weather.Hour
 import com.namazim.app.weather.Sky
 import com.namazim.app.weather.WeatherCodes
 import com.namazim.app.weather.WeatherGlyphs
@@ -27,6 +30,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.ZoneId
@@ -265,6 +269,66 @@ class ForecastTest {
         assertEquals(12.0, f.hourAt(at(13, 0))!!.temperature, 0.0)
         assertNull(f.hourAt(at(11, 59))) // before the forecast starts
         assertNull(f.hourAt(at(15))) // after it ends (the last hour has no temperature and was dropped)
+    }
+}
+
+class OverlayTest {
+    private fun forecast(): Forecast {
+        val hours = (0..23).map { h ->
+            Hour(time = at(h), temperature = h.toDouble(), rainChance = 0, code = if (h < 12) 0 else 3, isDay = h in 7..17, uvIndex = 0.0, windSpeed = 0.0)
+        }
+        val current = Conditions(
+            time = at(14), temperature = 5.4, feelsLike = 3.0, humidity = 60, code = 61, isDay = true, precipitation = 0.2,
+            cloudCover = 90, pressure = 1015.0, windSpeed = 10.0, windDirection = 180, windGusts = 20.0, visibility = null,
+        )
+        return Forecast(41.0, 29.0, at(14), 10800, current, hours, emptyList(), null)
+    }
+
+    private fun hourOf(vakit: Vakit) = Instant.ofEpochMilli(timeline().day(DAY)[vakit]).atZone(ISTANBUL).hour
+
+    @Test
+    fun theNextEzanSkipsTheSunrise() {
+        // Before sunrise the next vakit is Güneş, but nobody calls to prayer then: the next ezan is Öğle.
+        assertEquals("Öğle", Overlays.build(timeline(), null, at(6, 45)).nextName)
+        assertEquals("Öğle", Overlays.build(timeline(), null, at(8, 0)).nextName)
+        assertEquals("Öğle", Overlays.build(timeline(), null, at(11, 0)).nextName)
+        assertEquals("İkindi", Overlays.build(timeline(), null, at(13, 59)).nextName)
+        // After Yatsı the next ezan is tomorrow's İmsak.
+        assertEquals("İmsak", Overlays.build(timeline(), null, at(23, 0)).nextName)
+    }
+
+    @Test
+    fun theRowHasTheSixVakitsAndMarksTheCurrentOne() {
+        val overlay = Overlays.build(timeline(), null, at(15, 45))
+        assertEquals(Vakit.entries.map { it.title }, overlay.cells.map { it.name })
+        assertEquals(listOf("İkindi"), overlay.cells.filter { it.active }.map { it.name })
+    }
+
+    @Test
+    fun noForecastMeansNoWeatherAnywhere() {
+        val overlay = Overlays.build(timeline(), null, at(10))
+        assertNull(overlay.weatherCode)
+        assertNull(overlay.weatherTemperature)
+        assertTrue(overlay.cells.all { it.code == null && it.temperature == null })
+    }
+
+    @Test
+    fun theHeaderShowsNowAndEachCellShowsItsOwnHour() {
+        val overlay = Overlays.build(timeline(), forecast(), at(14, 10))
+        assertEquals(61, overlay.weatherCode)
+        assertEquals("5°", overlay.weatherTemperature)
+        val imsak = overlay.cells.first { it.name == "İmsak" }
+        assertEquals("${hourOf(Vakit.IMSAK)}°", imsak.temperature)
+        assertEquals(0, imsak.code) // clear in the morning hours of the sample
+        val yatsi = overlay.cells.first { it.name == "Yatsı" }
+        assertEquals(3, yatsi.code)
+    }
+
+    @Test
+    fun anUnchangedMomentGivesAnEqualOverlay() {
+        // The wallpaper is repainted only when the overlay differs: equal input must compare equal.
+        assertEquals(Overlays.build(timeline(), forecast(), at(14, 10)), Overlays.build(timeline(), forecast(), at(14, 11)))
+        assertFalse(Overlays.build(timeline(), forecast(), at(14, 10)) == Overlays.build(timeline(), forecast(), at(15, 40)))
     }
 }
 

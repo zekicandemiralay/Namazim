@@ -23,6 +23,7 @@ class NamazimWallpaperService : WallpaperService() {
         private var pan = 0.5f
         private var picture: BackdropImage? = null
         private var renderer: SceneRenderer? = null
+        private var panel: OverlayPicture? = null
         private var shown: String? = null
         private var checkedAt = 0L
         private var loading = false
@@ -78,13 +79,16 @@ class NamazimWallpaperService : WallpaperService() {
                 val settings = context.app.settings.value
                 context.app.weather.refreshBlocking(settings.place)
                 val current = Wallpapers.current(context, settings)
-                val key = "${current.backdrop.id}|${current.scene}|${settings.wallpaperEffects}|$w|$h"
+                val key = "${current.backdrop.id}|${current.scene}|${settings.wallpaperEffects}|$w|$h|" +
+                    "${current.overlay}|${settings.overlayPosition}"
                 val image = if (key != had) loadBackdrop(context, current.backdrop, w, h) else null
+                val drawn = if (key != had) current.overlay?.let { OverlayPainter.render(it, w, h, settings.overlayPosition) } else null
                 main.post {
                     loading = false
                     if (destroyed || key == shown) return@post
                     shown = key
                     picture = image
+                    panel = drawn
                     renderer = SceneRenderer(current.scene, settings.wallpaperEffects)
                     if (visible) draw()
                 }
@@ -101,6 +105,7 @@ class NamazimWallpaperService : WallpaperService() {
                 if (canvas != null) {
                     try {
                         renderer.draw(canvas, picture, width, height, (SystemClock.elapsedRealtime() % 3_600_000L) / 1000f, pan)
+                        panel?.let { canvas.drawBitmap(it.bitmap, it.x, it.y, null) }
                     } finally {
                         runCatching { holder.unlockCanvasAndPost(canvas) }
                     }

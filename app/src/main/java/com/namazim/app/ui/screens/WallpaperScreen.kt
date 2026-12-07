@@ -58,6 +58,7 @@ import com.namazim.app.ui.SwitchLine
 import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Backdrop
 import com.namazim.app.wallpaper.NamazimWallpaperService
+import com.namazim.app.wallpaper.OverlayPosition
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.TimeSlot
 import com.namazim.app.wallpaper.Wallpapers
@@ -122,6 +123,8 @@ fun WallpaperScreen(onBack: () -> Unit) {
                 .clip(RoundedCornerShape(28.dp))
                 .background(Color(0xFF0F5C46)),
             effects = settings.wallpaperEffects,
+            overlay = current.overlay,
+            overlayPosition = settings.overlayPosition,
         )
         Text(
             "${current.backdrop.title}\n${scene.title}${if (trying) " (deneme)" else " (şu an)"}",
@@ -203,6 +206,33 @@ fun WallpaperScreen(onBack: () -> Unit) {
                 }
             }
             OutlinedButton(onClick = { applyNow("Duvar kağıdı yenilendi.") }, Modifier.fillMaxWidth()) { Text("Şimdi yenile") }
+        }
+
+        Section {
+            SwitchLine(
+                "Vakit bilgisi",
+                settings.wallpaperOverlay,
+                "Sıradaki ezan, hava durumu ve günün vakitleri duvar kağıdında görünsün",
+            ) { on ->
+                app.settings.update { it.copy(wallpaperOverlay = on) }
+                if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")
+            }
+        }
+        if (settings.wallpaperOverlay) {
+            Text("Bilginin yeri", style = MaterialTheme.typography.titleMedium)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OverlayPosition.entries.forEach { position ->
+                    FilterChip(settings.overlayPosition == position, {
+                        app.settings.update { it.copy(overlayPosition = position) }
+                        if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")
+                    }, { Text(position.title) })
+                }
+            }
+            Text(
+                "Kilit ekranında ve ana ekranda aynı yerde görünür. Saat ya da simgelerle çakışırsa başka bir yer seçin.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
 
         Section {

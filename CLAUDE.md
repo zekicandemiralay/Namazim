@@ -6,10 +6,12 @@ All UI text is Turkish; code and comments are English.
 ## Layout (app/src/main/java/com/namazim/app)
 - `core/` pure logic: Diyanet-method prayer times, vakit timeline, Hijri calendar, qibla
 - `data/` settings, prayer tracking (SQLite), location, bundled content
-- `weather/` Open-Meteo
+- `weather/` Open-Meteo; `WeatherGlyphs` is the one drawn icon set (app, widgets and wallpaper) - no emoji for weather
 - `notify/` alarm planning (`Planner` is pure), notifications, receivers, WorkManager refresh
 - `wallpaper/` `Backdrop` (a photo + sky mask), `Scene` (hour + weather), `SceneRenderer` (paints sky, light
-  and weather onto the photo; used by both wallpapers, the in-app pictures and previews)
+  and weather onto the photo; used by both wallpapers, the in-app pictures and previews), `Overlay` (the
+  prayer-times panel painted on top: pure `Overlays.build` + `OverlayPainter`; keep it inside the middle 80% of
+  the screen, launchers enlarge a wallpaper by about a tenth)
 - `widget/` the three home-screen widgets (RemoteViews)
 - `ui/` Compose screens
 
