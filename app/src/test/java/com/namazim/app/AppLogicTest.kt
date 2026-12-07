@@ -4,7 +4,9 @@ import com.namazim.app.core.Namaz
 import com.namazim.app.core.PrayerCalc
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
+import com.namazim.app.data.Content
 import com.namazim.app.data.NotifyMode
+import com.namazim.app.data.Occasion
 import com.namazim.app.data.PrayerStatus
 import com.namazim.app.data.Settings
 import com.namazim.app.data.Tracker
@@ -23,6 +25,7 @@ import com.namazim.app.weather.Hour
 import com.namazim.app.weather.Sky
 import com.namazim.app.weather.WeatherCodes
 import com.namazim.app.weather.WeatherGlyphs
+import com.namazim.app.widget.occasionAt
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -31,6 +34,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
+import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -224,21 +228,57 @@ class ContentTest {
     @Test
     fun everyAyetHasTextArabicAndReference() {
         val ayets = array("ayet.json")
-        assertTrue(ayets.size >= 40)
+        assertTrue("a year of them", ayets.size >= 365)
+        assertEquals(ayets.size, ayets.map { it.getString("ref") }.toSet().size)
         ayets.forEach {
             assertTrue(it.getString("ref").matches(Regex(".+ Sûresi, \\d+:\\d+(-\\d+)?")))
             assertTrue(it.getString("tr").isNotBlank() && it.getString("ar").isNotBlank())
         }
-        assertTrue("enough short ones for the widget", ayets.count { it.getString("tr").length <= 230 } >= 30)
+        assertTrue("enough short ones for the widget", ayets.count { it.getString("tr").length <= 230 } >= 365)
+    }
+
+    @Test
+    fun arabicWordsAreNotSplitBySpaces() {
+        // The source file separates an open tanween from the letter that carries it.
+        val split = Regex("[\u08F0\u08F1] [\u0627\u0649]")
+        (array("ayet.json") + array("dua.json")).forEach {
+            assertFalse(it.getString("ref"), split.containsMatchIn(it.getString("ar")))
+        }
+    }
+
+    @Test
+    fun noVerseOfProstrationIsShown() {
+        val sajda = "7:206 13:15 16:50 17:109 19:58 22:18 25:60 27:26 32:15 38:24 41:38 53:62 84:21 96:19".split(" ")
+        array("ayet.json").forEach { ayet ->
+            val (sura, verses) = ayet.getString("ref").substringAfterLast(" ").split(":")
+            val bounds = verses.split("-").map(String::toInt)
+            (bounds.first()..bounds.last()).forEach { assertFalse(ayet.getString("ref"), "$sura:$it" in sajda) }
+        }
     }
 
     @Test
     fun hadisExcerptsAreLiteralPartsOfTheirText() {
         val hadis = array("hadis.json")
-        assertTrue(hadis.count { it.getString("short").length <= 230 } >= 15)
+        assertTrue(hadis.count { it.getString("short").length <= 230 } >= 250)
+        assertEquals(hadis.size, hadis.map { it.getString("ref") }.toSet().size)
         hadis.forEach {
-            assertTrue(it.getString("ref"), it.getString("text").contains(it.getString("short")))
-            assertTrue(it.getString("ref"), it.getString("source").isNotBlank())
+            val ref = it.getString("ref")
+            assertTrue(ref, it.getString("short").isNotBlank() && it.getString("text").contains(it.getString("short")))
+            // Every one says where it is from: Nevevî names the collections, the others are cited by number.
+            if (ref.startsWith("Nevevî")) assertTrue(ref, it.getString("source").isNotBlank())
+            else assertTrue(ref, ref.matches(Regex("(Buhârî|Tirmizî|Ebû Dâvûd|İbn Mâce), no\\. \\d+")))
+            // The printed book's commentary is not part of a report.
+            assertFalse(ref, it.getString("text").contains("Fethu") || it.getString("text").contains("Diğer tahric"))
+        }
+    }
+
+    @Test
+    fun everyOccasionHasAyetsAndHadisThatFitAWidget() {
+        listOf("ayet.json" to "tr", "hadis.json" to "short").forEach { (file, field) ->
+            val items = array(file)
+            val tags = items.map { it.optString("when") }.toSet()
+            assertEquals(file, setOf("", "sabah", "gece", "cuma"), tags)
+            items.filter { it.optString("when").isNotEmpty() }.forEach { assertTrue(file, it.getString(field).length <= 230) }
         }
     }
 
@@ -253,6 +293,51 @@ class ContentTest {
 
     @Test
     fun allProvincesAreThere() = assertEquals(81, array("iller.json").size)
+}
+
+class ReadingPickTest {
+    /** 100 everyday items and three for the morning (100, 101, 102). */
+    private val items = (0 until 103).toList()
+    private val occasionOf = { i: Int -> if (i >= 100) Occasion.MORNING else null }
+    private fun pick(day: Long, occasion: Occasion? = null, offset: Int = 0) = Content.pick(items, occasionOf, day, occasion, offset)
+
+    @Test
+    fun everyItemIsShownOnceBeforeAnyComesBack() {
+        val shown = (20_000L until 20_100L).map { pick(it) }
+        assertEquals((0 until 100).toSet(), shown.toSet())
+        assertEquals(shown.first(), pick(20_100L))
+        listOf(1, 2, 7, 245, 404, 423).forEach { size ->
+            assertEquals("size $size", size, (0 until size).map { it.toLong() * Content.stride(size) % size }.toSet().size)
+        }
+    }
+
+    @Test
+    fun occasionItemsTakeEveryOtherMorningAndNextWalksOn() {
+        assertEquals(listOf(100, 101, 102, 100), listOf(0L, 2L, 4L, 6L).map { pick(it, Occasion.MORNING) })
+        assertTrue(pick(1L, Occasion.MORNING) < 100)
+        // Nothing made for the night: the item of the day.
+        assertEquals(pick(4L), pick(4L, Occasion.NIGHT))
+        // "Next" leaves the occasion and goes on to other items.
+        val walked = (1..5).map { pick(4L, Occasion.MORNING, it) }
+        assertEquals(5, walked.toSet().size)
+        assertTrue(walked.all { it < 100 })
+    }
+
+    @Test
+    fun fridayItemsChangeFromWeekToWeek() {
+        val friday = { day: Long -> Content.pick(items, { if (it >= 100) Occasion.FRIDAY else null }, day, Occasion.FRIDAY, 0) }
+        val first = LocalDate.of(2026, 12, 4).toEpochDay()
+        assertEquals(3, (0L..2L).map { friday(first + it * 7) }.toSet().size)
+    }
+
+    @Test
+    fun theOccasionFollowsTheVakitAndFriday() {
+        assertEquals(Occasion.MORNING, occasionAt(Vakit.IMSAK, DayOfWeek.MONDAY))
+        assertEquals(Occasion.MORNING, occasionAt(Vakit.GUNES, DayOfWeek.FRIDAY))
+        assertNull(occasionAt(Vakit.OGLE, DayOfWeek.MONDAY))
+        assertEquals(Occasion.FRIDAY, occasionAt(Vakit.IKINDI, DayOfWeek.FRIDAY))
+        assertEquals(Occasion.NIGHT, occasionAt(Vakit.YATSI, DayOfWeek.FRIDAY))
+    }
 }
 
 class TrackerRulesTest {

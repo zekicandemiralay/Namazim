@@ -15,7 +15,8 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Hava durumu:** saatlik ve 10 günlük, hava kalitesi; her vaktin yanında o vakitteki hava ve sıcaklık.
 - **Duvar kağıdında vakit bilgisi:** sıradaki ezan, hava durumu ve günün vakitleri (üst, orta ya da alt; kapatılabilir).
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
-  Kur'an'dan dualar, ayetler ve Nevevî'nin Kırk Hadis'inden hadisler.
+  Kur'an'dan dualar; 400'den fazla ayet ve 270 kadar hadis (Nevevî'nin Kırk Hadis'i, Buhârî, Tirmizî, Ebû Dâvûd,
+  İbn Mâce): her gün yenisi, sabah, akşam ve cuma için uygun olanlar.
 
 ## Kurulum
 
@@ -56,6 +57,6 @@ yüklü uygulamalar güncellenemez. GitHub'da sürüm çıkarmak için depo ayar
 |---|---|
 | Okunuş ve meal (Diyanet İşleri) | [tanzil.net](https://tanzil.net) — meal ticari olmayan kullanım içindir |
 | Arapça metin (Hafs) | Kral Fehd Mushaf Basım Kompleksi metni, [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden |
-| Kırk Hadis (Nevevî) | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) |
+| Hadisler (Nevevî, Buhârî, Tirmizî, Ebû Dâvûd, İbn Mâce) | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) — kaynak, Nevevî dışında çevirmenin adını vermiyor ve yazım hataları var; metinler değiştirilmeden gösterilir |
 | Hava durumu | [Open-Meteo](https://open-meteo.com) (CC BY 4.0, ücretsiz katman ticari olmayan kullanım) |
 | Resimler | Wikimedia Commons fotoğrafları, değiştirilmiş (kırpma, gökyüzü maskesi, renk ve ışık). Sahibi ve lisansı uygulamada “Hakkında” sayfasında ve [scenes.json](app/src/main/assets/scenes.json) içinde; değiştirilmiş resimler kendi lisanslarıyla paylaşılır |

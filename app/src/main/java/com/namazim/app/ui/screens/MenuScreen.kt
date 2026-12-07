@@ -46,7 +46,7 @@ fun MenuScreen(open: (String) -> Unit) {
         Section {
             Entry(Icons.Filled.AutoStories, "Dualar", "Sabah duaları ve Kur'an'dan dualar") { open("dua") }
             Entry(Icons.AutoMirrored.Filled.MenuBook, "Ayetler", "Meal ve Arapça metin") { open("ayet") }
-            Entry(Icons.Filled.FormatQuote, "Hadisler", "Nevevî'nin Kırk Hadis'inden") { open("hadis") }
+            Entry(Icons.Filled.FormatQuote, "Hadisler", "Buhârî, Tirmizî ve diğer kaynaklardan") { open("hadis") }
         }
         Section {
             Entry(Icons.Filled.LocationOn, "Konum", settings.place.name) { open("konum") }

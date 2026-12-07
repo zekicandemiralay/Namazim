@@ -64,7 +64,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Line("Meal ve okunuş", "Diyanet İşleri meali · Tanzil.net (ticari olmayan kullanım)", onClick = {
                 browse(context, "https://tanzil.net/trans/")
             })
-            Line("Hadisler", "İmam Nevevî, Kırk Hadis · fawazahmed0/hadith-api", onClick = {
+            Line("Hadisler", "Nevevî (Kırk Hadis), Buhârî, Tirmizî, Ebû Dâvûd, İbn Mâce · fawazahmed0/hadith-api", onClick = {
                 browse(context, "https://github.com/fawazahmed0/hadith-api")
             })
             Line("Hicri takvim", "Diyanet'in yayımladığı tarihler; sonrası için Ümmü'l-Kurâ takvimi (tahmini)")

@@ -5,9 +5,26 @@ import com.namazim.app.wallpaper.Backdrop
 import org.json.JSONArray
 import org.json.JSONObject
 
-data class Ayet(val ref: String, val text: String, val arabic: String)
+/** When a reading fits best; most have no particular time. */
+enum class Occasion { MORNING, NIGHT, FRIDAY }
 
-data class Hadis(val number: Int, val text: String, val short: String, val source: String, val ref: String) {
+private fun occasion(tag: String): Occasion? = when (tag) {
+    "sabah" -> Occasion.MORNING
+    "gece" -> Occasion.NIGHT
+    "cuma" -> Occasion.FRIDAY
+    else -> null
+}
+
+data class Ayet(val ref: String, val text: String, val arabic: String, val occasion: Occasion? = null)
+
+data class Hadis(
+    val number: Int,
+    val text: String,
+    val short: String,
+    val source: String,
+    val ref: String,
+    val occasion: Occasion? = null,
+) {
     /** The reference with the collection it was narrated in, when the book names one. */
     val fullRef: String get() = if (source.isBlank()) ref else "$ref · $source"
 }
@@ -37,11 +54,14 @@ object Content {
         } as List<T>
 
     fun ayets(context: Context): List<Ayet> = load(context, "ayet.json") {
-        Ayet(it.getString("ref"), it.getString("tr"), it.getString("ar"))
+        Ayet(it.getString("ref"), it.getString("tr"), it.getString("ar"), occasion(it.optString("when")))
     }
 
     fun hadis(context: Context): List<Hadis> = load(context, "hadis.json") {
-        Hadis(it.getInt("no"), it.getString("text"), it.getString("short"), it.getString("source"), it.getString("ref"))
+        Hadis(
+            it.getInt("no"), it.getString("text"), it.getString("short"), it.getString("source"), it.getString("ref"),
+            occasion(it.optString("when")),
+        )
     }
 
     fun duas(context: Context): List<Dua> = load(context, "dua.json") {
@@ -61,8 +81,39 @@ object Content {
     }
 
     /**
-     * Which item of a list to show: moves on with every vakit and, by hand, with [offset].
-     * The step of 7 keeps neighbouring days from showing neighbouring items.
+     * The ayet or hadis to show on a day. Items without an occasion take turns, one a day, and all
+     * are shown before any comes back. When there is an [occasion], the items made for it take over:
+     * every Friday, and every other day for morning and night (there are few of those).
+     * [offset] is the "next" button: it walks on through the everyday ones.
+     */
+    fun <T> pick(items: List<T>, occasionOf: (T) -> Occasion?, epochDay: Long, occasion: Occasion?, offset: Int = 0): T {
+        if (offset == 0 && occasion != null) {
+            val fitting = items.filter { occasionOf(it) == occasion }
+            val turn = when {
+                occasion == Occasion.FRIDAY -> Math.floorDiv(epochDay, 7L)
+                Math.floorMod(epochDay, 2L) == 0L -> Math.floorDiv(epochDay, 2L)
+                else -> null
+            }
+            if (turn != null && fitting.isNotEmpty()) return fitting[Math.floorMod(turn, fitting.size.toLong()).toInt()]
+        }
+        val everyday = items.filter { occasionOf(it) == null }
+        return everyday[Math.floorMod((epochDay + offset) * stride(everyday.size), everyday.size.toLong()).toInt()]
+    }
+
+    /**
+     * How far to move through a list each day: a step with no common divisor with the size visits
+     * every item once, and one near the golden section keeps neighbouring days far apart.
+     */
+    fun stride(size: Int): Int {
+        tailrec fun gcd(a: Int, b: Int): Int = if (b == 0) a else gcd(b, a % b)
+        var step = (size * 0.618).toInt().coerceAtLeast(1)
+        while (gcd(step, size) != 1) step++
+        return step
+    }
+
+    /**
+     * Which item of a short list to show. The step of 7 keeps neighbouring days from showing
+     * neighbouring items.
      */
     fun rotation(epochDay: Long, slot: Int, offset: Int, size: Int): Int =
         Math.floorMod(epochDay * 7 + slot + offset, size.toLong()).toInt()

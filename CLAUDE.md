@@ -26,6 +26,10 @@ before committing (sync can leave conflict copies or restore old files).
 ## Rules
 - Religious texts are never written or edited by hand. `tools/content.py` copies them from published
   sources; every item keeps its reference. Widget excerpts must be literal substrings (tested).
+- To add a hadith outside Nevevî, add a line to `tools/hadis_secim.tsv` (book, number, sabah/gece/cuma or
+  nothing, first words, last words; tab-separated, words copied from the source) and run the tool. Read the
+  whole source entry first: a printed commentary can quote sayings that are not that book's. No verses of
+  prostration (secde ayeti) among the ayets.
 - Prayer times must stay within one minute of Diyanet's tables (`PrayerCalcTest`).
 - The background is ONE constant, good-looking photo per choice. Weather and time of day are painted onto
   it; never swap photos to show conditions (owner's requirement).
@@ -33,6 +37,7 @@ before committing (sync can leave conflict copies or restore old files).
   (sky-mask rules, water, night lights) and built by `tools/scenes.py`, which refuses other licences. After
   changing a picture or the renderer, look at the contact sheets from the debug-only `.debug.PreviewActivity`.
 - The Arabic text is the King Fahd Complex's Hafs text (via quran-api), not Tanzil's; credit it as such.
+  That copy puts a stray space between an open tanween and its letter; `tools/content.py` closes it (tested).
 - No Turkish case endings after clock times in UI strings ("15:22'te"): they depend on how the number is read.
 - Date and number formatting uses `Locale("tr","TR")`; keys and identifiers use `Locale.ROOT`.
 - `keystore/` is git-ignored and must never be committed or printed. Losing it means installed copies

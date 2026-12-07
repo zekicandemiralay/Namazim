@@ -17,6 +17,7 @@ import com.namazim.app.core.Hijri
 import com.namazim.app.core.Moment
 import com.namazim.app.core.Vakit
 import com.namazim.app.data.Content
+import com.namazim.app.data.Occasion
 import com.namazim.app.data.PrayerStatus
 import com.namazim.app.data.WidgetStyle
 import com.namazim.app.notify.ActionReceiver
@@ -26,6 +27,7 @@ import com.namazim.app.ui.Format
 import com.namazim.app.ui.MainActivity
 import com.namazim.app.weather.WeatherCodes
 import com.namazim.app.weather.WeatherGlyphs
+import java.time.DayOfWeek
 
 /** The text a widget or the home screen shows: an ayet or a hadis. */
 data class Reading(val kind: String, val text: String, val ref: String, val page: String)
@@ -33,25 +35,36 @@ data class Reading(val kind: String, val text: String, val ref: String, val page
 /** Short enough to be read on a widget. */
 private const val WIDGET_LIMIT = 230
 
-/** Picks the reading of the moment: it changes with every vakit, ayet and hadis taking turns. */
+/** What the time of day or week calls for, if anything. */
+fun occasionAt(vakit: Vakit, day: DayOfWeek): Occasion? = when (vakit) {
+    Vakit.IMSAK, Vakit.GUNES -> Occasion.MORNING
+    Vakit.OGLE, Vakit.IKINDI -> if (day == DayOfWeek.FRIDAY) Occasion.FRIDAY else null
+    Vakit.AKSAM, Vakit.YATSI -> Occasion.NIGHT
+}
+
+/**
+ * Picks the reading of the moment: ayet and hadis take turns from one vakit to the next.
+ * Its page opens the full list at that item.
+ */
 fun readingFor(context: Context, moment: Moment, offset: Int = 0): Reading {
     val day = moment.prayerDay.toEpochDay()
-    val slot = moment.current.vakit.ordinal
-    val turn = slot + offset
-    return if (Math.floorMod(turn, 2) == 0) {
-        val list = Content.ayets(context).filter { it.text.length <= WIDGET_LIMIT }
-        val ayet = list[Content.rotation(day, slot, offset, list.size)]
-        Reading("AYET", ayet.text, ayet.ref, "ayet")
+    val vakit = moment.current.vakit
+    val occasion = occasionAt(vakit, moment.prayerDay.dayOfWeek)
+    return if (Math.floorMod(vakit.ordinal + offset, 2) == 0) {
+        val all = Content.ayets(context)
+        val ayet = Content.pick(all.filter { it.text.length <= WIDGET_LIMIT }, { it.occasion }, day, occasion, offset)
+        Reading("AYET", ayet.text, ayet.ref, "ayet:${all.indexOf(ayet)}")
     } else {
-        val list = Content.hadis(context).filter { it.short.length <= WIDGET_LIMIT }
-        val hadis = list[Content.rotation(day, slot, offset, list.size)]
-        Reading("HADİS", hadis.short, hadis.fullRef, "hadis")
+        val all = Content.hadis(context)
+        val hadis = Content.pick(all.filter { it.short.length <= WIDGET_LIMIT }, { it.occasion }, day, occasion, offset)
+        Reading("HADİS", hadis.short, hadis.fullRef, "hadis:${all.indexOf(hadis)}")
     }
 }
 
 object Widgets {
     private const val PREFS = "widgets"
     private const val OFFSET = "textOffset"
+    private const val OFFSET_AT = "textOffsetAt"
 
     private val CELLS = intArrayOf(R.id.cell0, R.id.cell1, R.id.cell2, R.id.cell3, R.id.cell4, R.id.cell5)
     private val NAMES = intArrayOf(R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5)
@@ -96,9 +109,20 @@ object Widgets {
 
     /** The ↻ button on the text widget. */
     fun nextText(context: Context) {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-        prefs.edit().putInt(OFFSET, prefs.getInt(OFFSET, 0) + 1).apply()
+        val moment = context.app.timeline().at(System.currentTimeMillis())
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .putInt(OFFSET, offset(context, moment) + 1)
+            .putString(OFFSET_AT, slotKey(moment))
+            .apply()
         updateAll(context)
+    }
+
+    private fun slotKey(moment: Moment) = "${moment.prayerDay}:${moment.current.vakit.name}"
+
+    /** How often ↻ was pressed in this vakit; a new vakit starts from its own reading again. */
+    private fun offset(context: Context, moment: Moment): Int {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        return if (prefs.getString(OFFSET_AT, null) == slotKey(moment)) prefs.getInt(OFFSET, 0) else 0
     }
 
     private fun background(context: Context, views: RemoteViews) {
@@ -110,10 +134,11 @@ object Widgets {
         views.setInt(R.id.root, "setBackgroundResource", drawable)
     }
 
-    private fun open(context: Context, page: String): PendingIntent {
+    /** [key] tells pending intents apart; one whose page keeps changing needs a fixed key. */
+    private fun open(context: Context, page: String, key: String = page): PendingIntent {
         val intent = Intent(context, MainActivity::class.java)
             .putExtra(MainActivity.EXTRA_PAGE, page)
-            .setData(Uri.parse("namazim://widget/$page"))
+            .setData(Uri.parse("namazim://widget/$key"))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
         return PendingIntent.getActivity(context, 0, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
     }
@@ -192,7 +217,7 @@ object Widgets {
                 val reading = readingFor(context, moment)
                 setTextViewText(R.id.ayet, "“${reading.text}” — ${reading.ref}")
                 setViewVisibility(R.id.ayet, View.VISIBLE)
-                setOnClickPendingIntent(R.id.ayet, open(context, reading.page))
+                setOnClickPendingIntent(R.id.ayet, open(context, reading.page, "times-reading"))
             } else {
                 setViewVisibility(R.id.ayet, View.GONE)
             }
@@ -202,15 +227,14 @@ object Widgets {
 
     private fun text(context: Context): RemoteViews {
         val moment = context.app.timeline().at(System.currentTimeMillis())
-        val offset = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getInt(OFFSET, 0)
-        val reading = readingFor(context, moment, offset)
+        val reading = readingFor(context, moment, offset(context, moment))
         return RemoteViews(context.packageName, R.layout.widget_text).apply {
             background(context, this)
             setTextViewText(R.id.kind, reading.kind)
             setTextViewText(R.id.text, reading.text)
             setTextViewText(R.id.ref, reading.ref)
             setOnClickPendingIntent(R.id.next, ActionReceiver.nextText(context))
-            setOnClickPendingIntent(R.id.root, open(context, reading.page))
+            setOnClickPendingIntent(R.id.root, open(context, reading.page, "text-reading"))
         }
     }
 

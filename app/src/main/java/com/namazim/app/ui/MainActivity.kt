@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -204,14 +205,15 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
 
     val page = stack.lastOrNull()
     if (page != null) {
-        when (page) {
+        // A reading page is "ayet" or "hadis", optionally with the item to start at: "hadis:12".
+        when (page.substringBefore(':')) {
             "arkaplan" -> WallpaperScreen(::back)
             "kible" -> QiblaScreen(::back)
             "camiler" -> MosqueScreen(::back)
             "takvim" -> CalendarScreen(::back)
             "dua" -> DuaScreen(::back)
-            "ayet" -> ReadingScreen(0, ::back)
-            "hadis" -> ReadingScreen(1, ::back)
+            "ayet" -> key(page) { ReadingScreen(0, page.substringAfter(':', "").toIntOrNull(), ::back) }
+            "hadis" -> key(page) { ReadingScreen(1, page.substringAfter(':', "").toIntOrNull(), ::back) }
             "ayarlar" -> SettingsScreen(::back, ::open)
             "konum" -> PlaceScreen(::back)
             "hakkinda" -> AboutScreen(::back)

@@ -6,7 +6,7 @@
     <string name="widget_times">Namaz vakitleri</string>
     <string name="widget_times_desc">Günün vakitleri, geri sayım ve namaz takibi</string>
     <string name="widget_text">Ayet ve hadis</string>
-    <string name="widget_text_desc">Her vakitte yeni bir ayet veya hadis</string>
+    <string name="widget_text_desc">Vakit değiştikçe sırayla ayet ve hadis</string>
     <string name="wallpaper_name">Namazım canlı duvar kağıdı</string>
     <string name="wallpaper_desc">Saate ve havaya göre değişen cami manzaraları</string>
 </resources>

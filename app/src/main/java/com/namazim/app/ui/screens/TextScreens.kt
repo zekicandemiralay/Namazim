@@ -13,7 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -157,13 +157,16 @@ private fun DuaCard(dua: Dua, scale: Float) {
     }
 }
 
-/** All the ayets and hadiths the widgets draw from. */
+/** All the ayets and hadiths the widgets draw from; [focus] is the item of tab [start] to open at. */
 @Composable
-fun ReadingScreen(start: Int, onBack: () -> Unit) {
+fun ReadingScreen(start: Int, focus: Int?, onBack: () -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(start) }
     val ayets = remember { Content.ayets(context) }
     val hadiths = remember { Content.hadis(context) }
+    // Each tab keeps its own place.
+    val ayetList = rememberLazyListState(if (start == 0) focus ?: 0 else 0)
+    val hadisList = rememberLazyListState(if (start == 1) focus ?: 0 else 0)
 
     Page("Ayet ve Hadis", onBack) { padding ->
         Column(Modifier.padding(padding)) {
@@ -173,11 +176,12 @@ fun ReadingScreen(start: Int, onBack: () -> Unit) {
             }
             LazyColumn(
                 Modifier.fillMaxSize(),
+                state = if (tab == 0) ayetList else hadisList,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (tab == 0) {
-                    itemsIndexed(ayets) { _, ayet ->
+                    items(ayets) { ayet ->
                         TextCard {
                             SelectionContainer {
                                 Column {
@@ -197,7 +201,13 @@ fun ReadingScreen(start: Int, onBack: () -> Unit) {
                             Footer(hadis.fullRef) { share(context, "${hadis.text}\n(${hadis.fullRef})") }
                         }
                     }
-                    item { Source("İmam Nevevî, Kırk Hadis; Türkçesi: github.com/fawazahmed0/hadith-api.") }
+                    item {
+                        Source(
+                            "Nevevî'nin Kırk Hadis'i ile Buhârî, Tirmizî, Ebû Dâvûd ve İbn Mâce'den seçmeler. " +
+                                "Türkçesi: github.com/fawazahmed0/hadith-api; kaynak, çevirmenin adını vermiyor (Kırk Hadis dışında) " +
+                                "ve yazım hataları olduğu gibi bırakıldı.",
+                        )
+                    }
                 }
             }
         }
