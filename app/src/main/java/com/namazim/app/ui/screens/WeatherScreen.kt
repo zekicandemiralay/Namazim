@@ -48,6 +48,7 @@ import com.namazim.app.data.Content
 import com.namazim.app.ui.Format
 import com.namazim.app.ui.LightStatusIcons
 import com.namazim.app.ui.SceneView
+import com.namazim.app.ui.WeatherIcon
 import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.weather.Forecast
@@ -136,7 +137,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.forecastItems(
 
     item {
         Column(Modifier.fillMaxWidth().padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-            Text(WeatherCodes.icon(code, forecast.current.isDay), fontSize = 56.sp)
+            WeatherIcon(code, forecast.isDayAt(now) ?: true, 72.dp)
             Text(Format.degrees(temperature), color = Color.White, fontSize = 92.sp, fontWeight = FontWeight.Thin)
             Text(WeatherCodes.title(code), color = Color.White, fontSize = 20.sp)
             if (today != null) {
@@ -156,7 +157,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.forecastItems(
                     items(hours) { hour ->
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
                             Text(if (hour.time <= now) "Şimdi" else Format.clock(hour.time, zone), color = Color.White, fontSize = 13.sp)
-                            Text(WeatherCodes.icon(hour.code, hour.isDay), fontSize = 24.sp, modifier = Modifier.padding(vertical = 4.dp))
+                            WeatherIcon(hour.code, hour.isDay, 30.dp, Modifier.padding(vertical = 4.dp))
                             Text(Format.degrees(hour.temperature), color = Color.White, fontWeight = FontWeight.SemiBold)
                             Text(if (hour.rainChance >= 10) "%${hour.rainChance}" else " ", color = Color(0xFFBFE3FF), fontSize = 12.sp)
                         }
@@ -177,7 +178,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.forecastItems(
                             Modifier.weight(1f),
                             color = Color.White,
                         )
-                        Text(WeatherCodes.icon(day.code), fontSize = 20.sp)
+                        WeatherIcon(day.code, true, 26.dp)
                         Text(
                             if (day.rainChance >= 10) "%${day.rainChance}" else "",
                             Modifier.width(48.dp),

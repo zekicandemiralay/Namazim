@@ -20,52 +20,42 @@ enum class Mood { CLEAR, PARTLY, CLOUDY, FOG, RAIN, SNOW, STORM, HOT }
 
 /** WMO weather codes, the vocabulary of Open-Meteo (mapping as in Quarc Weather). */
 object WeatherCodes {
-    private class Code(val title: String, val icon: String, val mood: Mood)
+    private class Code(val title: String, val mood: Mood)
 
     private val CODES = mapOf(
-        0 to Code("Açık", "☀️", Mood.CLEAR),
-        1 to Code("Çoğunlukla açık", "🌤️", Mood.CLEAR),
-        2 to Code("Parçalı bulutlu", "⛅", Mood.PARTLY),
-        3 to Code("Kapalı", "☁️", Mood.CLOUDY),
-        45 to Code("Sisli", "🌫️", Mood.FOG),
-        48 to Code("Kırağılı sis", "🌫️", Mood.FOG),
-        51 to Code("Hafif çisenti", "🌦️", Mood.RAIN),
-        53 to Code("Çisenti", "🌦️", Mood.RAIN),
-        55 to Code("Yoğun çisenti", "🌧️", Mood.RAIN),
-        56 to Code("Hafif donan çisenti", "🌧️", Mood.SNOW),
-        57 to Code("Donan çisenti", "🌧️", Mood.SNOW),
-        61 to Code("Hafif yağmurlu", "🌦️", Mood.RAIN),
-        63 to Code("Yağmurlu", "🌧️", Mood.RAIN),
-        65 to Code("Kuvvetli yağmur", "🌧️", Mood.RAIN),
-        66 to Code("Hafif donan yağmur", "🌧️", Mood.SNOW),
-        67 to Code("Donan yağmur", "🌧️", Mood.SNOW),
-        71 to Code("Hafif kar yağışlı", "🌨️", Mood.SNOW),
-        73 to Code("Kar yağışlı", "🌨️", Mood.SNOW),
-        75 to Code("Yoğun kar yağışlı", "❄️", Mood.SNOW),
-        77 to Code("Kar taneli", "🌨️", Mood.SNOW),
-        80 to Code("Hafif sağanak", "🌦️", Mood.RAIN),
-        81 to Code("Sağanak yağışlı", "🌧️", Mood.RAIN),
-        82 to Code("Kuvvetli sağanak", "⛈️", Mood.STORM),
-        85 to Code("Hafif kar sağanağı", "🌨️", Mood.SNOW),
-        86 to Code("Yoğun kar sağanağı", "❄️", Mood.SNOW),
-        95 to Code("Gök gürültülü sağanak", "⛈️", Mood.STORM),
-        96 to Code("Dolulu fırtına", "⛈️", Mood.STORM),
-        99 to Code("Kuvvetli dolulu fırtına", "⛈️", Mood.STORM),
+        0 to Code("Açık", Mood.CLEAR),
+        1 to Code("Çoğunlukla açık", Mood.CLEAR),
+        2 to Code("Parçalı bulutlu", Mood.PARTLY),
+        3 to Code("Kapalı", Mood.CLOUDY),
+        45 to Code("Sisli", Mood.FOG),
+        48 to Code("Kırağılı sis", Mood.FOG),
+        51 to Code("Hafif çisenti", Mood.RAIN),
+        53 to Code("Çisenti", Mood.RAIN),
+        55 to Code("Yoğun çisenti", Mood.RAIN),
+        56 to Code("Hafif donan çisenti", Mood.SNOW),
+        57 to Code("Donan çisenti", Mood.SNOW),
+        61 to Code("Hafif yağmurlu", Mood.RAIN),
+        63 to Code("Yağmurlu", Mood.RAIN),
+        65 to Code("Kuvvetli yağmur", Mood.RAIN),
+        66 to Code("Hafif donan yağmur", Mood.SNOW),
+        67 to Code("Donan yağmur", Mood.SNOW),
+        71 to Code("Hafif kar yağışlı", Mood.SNOW),
+        73 to Code("Kar yağışlı", Mood.SNOW),
+        75 to Code("Yoğun kar yağışlı", Mood.SNOW),
+        77 to Code("Kar taneli", Mood.SNOW),
+        80 to Code("Hafif sağanak", Mood.RAIN),
+        81 to Code("Sağanak yağışlı", Mood.RAIN),
+        82 to Code("Kuvvetli sağanak", Mood.STORM),
+        85 to Code("Hafif kar sağanağı", Mood.SNOW),
+        86 to Code("Yoğun kar sağanağı", Mood.SNOW),
+        95 to Code("Gök gürültülü sağanak", Mood.STORM),
+        96 to Code("Dolulu fırtına", Mood.STORM),
+        99 to Code("Kuvvetli dolulu fırtına", Mood.STORM),
     )
 
-    private val UNKNOWN = Code("Bilinmiyor", "☁️", Mood.CLOUDY)
+    private val UNKNOWN = Code("Bilinmiyor", Mood.CLOUDY)
 
     fun title(code: Int): String = (CODES[code] ?: UNKNOWN).title
-
-    fun icon(code: Int, isDay: Boolean = true): String {
-        if (!isDay) {
-            if (code == 0 || code == 1) return "🌙"
-            if (code == 2) return "☁️"
-        }
-        val icon = (CODES[code] ?: UNKNOWN).icon
-        // The "sun behind rain cloud" picture would show a sun at night.
-        return if (!isDay && icon == "🌦️") "🌧️" else icon
-    }
 
     fun mood(code: Int, temperature: Double? = null): Mood {
         val mood = (CODES[code] ?: UNKNOWN).mood
@@ -152,15 +142,24 @@ data class Forecast(
     val days: List<Day>,
     val air: AirQuality?,
 ) {
+    /** The forecast hour that [time] falls in, if the forecast reaches that far. */
+    fun hourAt(time: Long): Hour? = hours.lastOrNull { it.time <= time && time - it.time < 3_600_000L }
+
     /** The weather at [now]: the measured values while fresh, after that the forecast for that hour. */
     fun codeAt(now: Long): Int? {
         if (now - current.time < 45 * 60_000L) return current.code
-        return hours.lastOrNull { it.time <= now && now - it.time < 3_600_000L }?.code
+        return hourAt(now)?.code
     }
 
     fun temperatureAt(now: Long): Double? {
         if (now - current.time < 45 * 60_000L) return current.temperature
-        return hours.lastOrNull { it.time <= now && now - it.time < 3_600_000L }?.temperature
+        return hourAt(now)?.temperature
+    }
+
+    /** Whether the sun is up at [now], as far as the forecast knows. */
+    fun isDayAt(now: Long): Boolean? {
+        if (now - current.time < 45 * 60_000L) return current.isDay
+        return hourAt(now)?.isDay
     }
 
     companion object {

@@ -75,9 +75,9 @@ import com.namazim.app.ui.LightStatusIcons
 import com.namazim.app.ui.SceneView
 import com.namazim.app.ui.StatusCircle
 import com.namazim.app.ui.StatusDialog
+import com.namazim.app.ui.WeatherIcon
 import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Scene
-import com.namazim.app.weather.WeatherCodes
 import com.namazim.app.widget.readingFor
 import java.time.LocalDate
 
@@ -90,6 +90,8 @@ fun HomeScreen(open: (String) -> Unit) {
     val now = rememberNow()
     val timeline = app.timeline(settings)
     val moment = timeline.at(now)
+    val latest by app.weather.flow.collectAsStateWithLifecycle()
+    val forecast = latest?.let { app.weather.cached(settings.place) }
 
     var offset by rememberSaveable { mutableIntStateOf(0) }
     val date = moment.prayerDay.plusDays(offset.toLong())
@@ -159,6 +161,19 @@ fun HomeScreen(open: (String) -> Unit) {
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                         )
+                        // The weather expected at that vakit.
+                        val hour = forecast?.hourAt(times[vakit])
+                        Row(Modifier.width(76.dp), verticalAlignment = Alignment.CenterVertically) {
+                            if (hour != null) {
+                                WeatherIcon(hour.code, hour.isDay, 24.dp, onLight = true)
+                                Spacer(Modifier.width(4.dp))
+                                Text(
+                                    Format.degrees(hour.temperature),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                         Text(
                             Format.clock(times[vakit], timeline.zone),
                             style = MaterialTheme.typography.titleLarge,
@@ -326,12 +341,14 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
                 Spacer(Modifier.weight(1f))
                 val temperature = weather?.temperatureAt(now)
                 if (code != null && temperature != null) {
-                    Text(
-                        "${WeatherCodes.icon(code, weather.current.isDay)} ${Format.degrees(temperature)}",
+                    Row(
                         Modifier.clip(RoundedCornerShape(50)).clickable { open("hava") }.padding(6.dp),
-                        color = Color.White,
-                        fontSize = 17.sp,
-                    )
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        WeatherIcon(code, weather.isDayAt(now) ?: true, 28.dp)
+                        Spacer(Modifier.width(6.dp))
+                        Text(Format.degrees(temperature), color = Color.White, fontSize = 17.sp)
+                    }
                 }
             }
 

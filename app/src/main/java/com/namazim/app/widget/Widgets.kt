@@ -25,6 +25,7 @@ import com.namazim.app.notify.Scheduler
 import com.namazim.app.ui.Format
 import com.namazim.app.ui.MainActivity
 import com.namazim.app.weather.WeatherCodes
+import com.namazim.app.weather.WeatherGlyphs
 
 /** The text a widget or the home screen shows: an ayet or a hadis. */
 data class Reading(val kind: String, val text: String, val ref: String, val page: String)
@@ -56,6 +57,24 @@ object Widgets {
     private val NAMES = intArrayOf(R.id.name0, R.id.name1, R.id.name2, R.id.name3, R.id.name4, R.id.name5)
     private val TIMES = intArrayOf(R.id.time0, R.id.time1, R.id.time2, R.id.time3, R.id.time4, R.id.time5)
     private val TICKS = intArrayOf(R.id.tick0, R.id.tick1, R.id.tick2, R.id.tick3, R.id.tick4, R.id.tick5)
+    private val WEATHER_ICONS = intArrayOf(R.id.wicon0, R.id.wicon1, R.id.wicon2, R.id.wicon3, R.id.wicon4, R.id.wicon5)
+    private val WEATHER_TEMPS = intArrayOf(R.id.wtemp0, R.id.wtemp1, R.id.wtemp2, R.id.wtemp3, R.id.wtemp4, R.id.wtemp5)
+
+    /** Pictures are drawn at this size and scaled by the view: sharp on every screen, small to send. */
+    private const val ICON_PX = 72
+
+    /** The drawn icon and the temperature, or nothing while there is no forecast. */
+    private fun weather(views: RemoteViews, iconId: Int, tempId: Int, code: Int?, isDay: Boolean, temperature: Double?) {
+        if (code == null || temperature == null) {
+            views.setViewVisibility(iconId, View.INVISIBLE)
+            views.setTextViewText(tempId, "")
+            return
+        }
+        views.setViewVisibility(iconId, View.VISIBLE)
+        views.setImageViewBitmap(iconId, WeatherGlyphs.bitmap(WeatherGlyphs.of(code, isDay), ICON_PX))
+        views.setContentDescription(iconId, WeatherCodes.title(code))
+        views.setTextViewText(tempId, Format.degrees(temperature))
+    }
 
     private val PROVIDERS = listOf(NextVakitWidget::class.java, TimesWidget::class.java, TextWidget::class.java)
 
@@ -105,7 +124,7 @@ object Widgets {
         views.setChronometer(R.id.countdown, base, null, true)
     }
 
-    private fun next(context: Context): RemoteViews {
+    internal fun next(context: Context): RemoteViews {
         val app = context.app
         val timeline = app.timeline()
         val moment = timeline.at(System.currentTimeMillis())
@@ -115,12 +134,15 @@ object Widgets {
             setTextViewText(R.id.next_label, "${Format.toward(next.vakit.title)} kalan")
             setTextViewText(R.id.next_time, "${next.vakit.title} ${Format.clock(next.at, timeline.zone)}")
             setTextViewText(R.id.place, app.settings.value.place.name)
+            val now = System.currentTimeMillis()
+            val forecast = app.weather.cached(app.settings.value.place)
+            weather(this, R.id.weather_icon, R.id.weather, forecast?.codeAt(now), forecast?.isDayAt(now) ?: true, forecast?.temperatureAt(now))
             countdown(this, next.at)
             setOnClickPendingIntent(R.id.root, open(context, "vakitler"))
         }
     }
 
-    private fun times(context: Context, options: Bundle): RemoteViews {
+    internal fun times(context: Context, options: Bundle): RemoteViews {
         val app = context.app
         val settings = app.settings.value
         val timeline = app.timeline(settings)
@@ -133,17 +155,10 @@ object Widgets {
         return RemoteViews(context.packageName, R.layout.widget_times).apply {
             background(context, this)
             setTextViewText(R.id.place, settings.place.name)
-            val weather = app.weather.cached(settings.place)
-            val code = weather?.codeAt(now)
-            val temperature = weather?.temperatureAt(now)
-            setTextViewText(
-                R.id.weather,
-                if (weather != null && code != null && temperature != null) {
-                    "${WeatherCodes.icon(code, weather.current.isDay)} ${Format.degrees(temperature)}"
-                } else "",
-            )
+            val forecast = app.weather.cached(settings.place)
+            weather(this, R.id.weather_icon, R.id.weather, forecast?.codeAt(now), forecast?.isDayAt(now) ?: true, forecast?.temperatureAt(now))
             setTextViewText(R.id.hijri, "${Hijri.of(moment.prayerDay)} · ${Format.dayMonth(moment.prayerDay)}")
-            setViewVisibility(R.id.hijri, if (height in 1..140) View.GONE else View.VISIBLE)
+            setViewVisibility(R.id.hijri, if (height in 1..150) View.GONE else View.VISIBLE)
             setTextViewText(R.id.next_label, "${Format.toward(moment.next.vakit.title)} kalan")
             countdown(this, moment.next.at)
 
@@ -152,6 +167,9 @@ object Widgets {
                 setTextViewText(TIMES[i], Format.clock(moment.day[vakit], timeline.zone))
                 val active = moment.current.vakit == vakit
                 setInt(CELLS[i], "setBackgroundResource", if (active) R.drawable.widget_cell_active else 0)
+                // The weather expected at that vakit.
+                val hour = forecast?.hourAt(moment.day[vakit])
+                weather(this, WEATHER_ICONS[i], WEATHER_TEMPS[i], hour?.code, hour?.isDay ?: true, hour?.temperature)
 
                 val namaz = vakit.namaz
                 val started = moment.day[vakit] <= now

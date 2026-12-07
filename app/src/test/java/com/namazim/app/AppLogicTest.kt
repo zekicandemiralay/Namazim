@@ -15,8 +15,10 @@ import com.namazim.app.wallpaper.Backdrop
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.TimeSlot
 import com.namazim.app.weather.Forecast
+import com.namazim.app.weather.Glyph
 import com.namazim.app.weather.Sky
 import com.namazim.app.weather.WeatherCodes
+import com.namazim.app.weather.WeatherGlyphs
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
@@ -254,6 +256,52 @@ class ForecastTest {
         assertEquals(61, f.codeAt(at(12, 20)))
         assertEquals(3, f.codeAt(at(13, 30)))
         assertNull(f.codeAt(at(20)))
+    }
+
+    @Test
+    fun eachTimeFallsInItsForecastHour() {
+        val f = sample()
+        assertEquals(11.0, f.hourAt(at(12, 59))!!.temperature, 0.0)
+        assertEquals(12.0, f.hourAt(at(13, 0))!!.temperature, 0.0)
+        assertNull(f.hourAt(at(11, 59))) // before the forecast starts
+        assertNull(f.hourAt(at(15))) // after it ends (the last hour has no temperature and was dropped)
+    }
+}
+
+class WeatherGlyphTest {
+    @Test
+    fun clearSkyIsASunByDayAndAMoonByNight() {
+        assertEquals(Glyph.SUN, WeatherGlyphs.of(0, true))
+        assertEquals(Glyph.SUN, WeatherGlyphs.of(1, true))
+        assertEquals(Glyph.MOON, WeatherGlyphs.of(0, false))
+        assertEquals(Glyph.MOON, WeatherGlyphs.of(1, false))
+    }
+
+    @Test
+    fun partlyCloudyShowsTheSunOrMoonBehindACloud() {
+        assertEquals(Glyph.PARTLY_DAY, WeatherGlyphs.of(2, true))
+        assertEquals(Glyph.PARTLY_NIGHT, WeatherGlyphs.of(2, false))
+        assertEquals(Glyph.CLOUD, WeatherGlyphs.of(3, true))
+    }
+
+    @Test
+    fun precipitationHasItsOwnPicture() {
+        assertEquals(Glyph.DRIZZLE, WeatherGlyphs.of(51, true))
+        assertEquals(Glyph.RAIN, WeatherGlyphs.of(65, true))
+        assertEquals(Glyph.SLEET, WeatherGlyphs.of(66, true))
+        assertEquals(Glyph.SNOW, WeatherGlyphs.of(73, false))
+        assertEquals(Glyph.STORM, WeatherGlyphs.of(95, true))
+        assertEquals(Glyph.FOG, WeatherGlyphs.of(45, true))
+    }
+
+    @Test
+    fun everyKnownCodeAndAnUnknownOneHaveAPicture() {
+        val known = listOf(0, 1, 2, 3, 45, 48, 51, 53, 55, 56, 57, 61, 63, 65, 66, 67, 71, 73, 75, 77, 80, 81, 82, 85, 86, 95, 96, 99)
+        known.forEach { code ->
+            assertTrue("code $code", WeatherGlyphs.of(code, true) in Glyph.entries)
+            assertTrue("code $code at night", WeatherGlyphs.of(code, false) in Glyph.entries)
+        }
+        assertEquals(Glyph.CLOUD, WeatherGlyphs.of(1234, true))
     }
 }
 

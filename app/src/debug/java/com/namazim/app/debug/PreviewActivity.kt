@@ -1,6 +1,7 @@
 package com.namazim.app.debug
 
 import android.app.Activity
+import android.appwidget.AppWidgetManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Color
@@ -14,6 +15,9 @@ import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.SceneRenderer
 import com.namazim.app.wallpaper.TimeSlot
 import com.namazim.app.wallpaper.loadBackdrop
+import com.namazim.app.widget.Widgets
+import com.namazim.app.weather.Glyph
+import com.namazim.app.weather.WeatherGlyphs
 import java.io.File
 import kotlin.concurrent.thread
 
@@ -40,6 +44,18 @@ class PreviewActivity : Activity() {
         super.onCreate(savedInstanceState)
         thread {
             val folder = File(getExternalFilesDir(null), "previews").apply { mkdirs() }
+            icons(File(folder, "icons.png"))
+            if (intent.getBooleanExtra("iconsOnly", false)) {
+                runOnUiThread { finish() }
+                return@thread
+            }
+            if (intent.getBooleanExtra("widgetsOnly", false)) {
+                runOnUiThread {
+                    widgets(File(folder, "widgets.png"))
+                    finish()
+                }
+                return@thread
+            }
             for (backdrop in Content.backdrops(this)) {
                 sheet(backdrop, File(folder, "${backdrop.id}.png"))
                 Log.i("Previews", "done ${backdrop.id}")
@@ -47,6 +63,71 @@ class PreviewActivity : Activity() {
             Log.i("Previews", "finished")
             runOnUiThread { finish() }
         }
+    }
+
+    /** The two vakit widgets as the launcher would draw them, at a few sizes. */
+    private fun widgets(file: File) {
+        val density = resources.displayMetrics.density
+        fun px(dp: Int) = (dp * density).toInt()
+        val shots = listOf(
+            "times 320x110" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 110) }) to (320 to 110)),
+            "times 320x130" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) }) to (320 to 130)),
+            "times 320x250" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250) }) to (320 to 250)),
+            "times 260x130" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) }) to (260 to 130)),
+            "next 110x110" to (Widgets.next(this) to (110 to 110)),
+        )
+        val pad = 16
+        val width = shots.maxOf { px(it.second.second.first) } + 2 * pad
+        val height = shots.sumOf { px(it.second.second.second) + 48 + pad } + pad
+        val sheet = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        canvas.drawColor(Color.rgb(0x4A, 0x6A, 0x88))
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE; textSize = 30f }
+        var y = pad
+        for ((name, rest) in shots) {
+            val (views, size) = rest
+            val w = px(size.first)
+            val h = px(size.second)
+            val view = views.apply(this, android.widget.FrameLayout(this))
+            view.measure(android.view.View.MeasureSpec.makeMeasureSpec(w, android.view.View.MeasureSpec.EXACTLY), android.view.View.MeasureSpec.makeMeasureSpec(h, android.view.View.MeasureSpec.EXACTLY))
+            view.layout(0, 0, w, h)
+            canvas.drawText(name, pad.toFloat(), (y + 32).toFloat(), text)
+            canvas.save()
+            canvas.translate(pad.toFloat(), (y + 48).toFloat())
+            view.draw(canvas)
+            canvas.restore()
+            y += h + 48 + pad
+        }
+        file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        sheet.recycle()
+    }
+
+    /** Every weather icon at three sizes, on a dark and on a light ground. */
+    private fun icons(file: File) {
+        val glyphs = Glyph.entries
+        val big = 200
+        val gap = 24
+        val label = 40
+        val width = glyphs.size * (big + gap) + gap
+        val sheet = Bitmap.createBitmap(width, 2 * (big + 60 + label) + 3 * gap, Bitmap.Config.ARGB_8888)
+        val canvas = Canvas(sheet)
+        val text = Paint(Paint.ANTI_ALIAS_FLAG).apply { textSize = 24f; textAlign = Paint.Align.CENTER }
+        listOf(Color.rgb(0x1E, 0x2A, 0x38) to Color.WHITE, Color.rgb(0xF5, 0xF4, 0xEF) to Color.BLACK).forEachIndexed { row, (ground, ink) ->
+            val light = row == 1
+            val top = row * (big + 60 + label + gap)
+            canvas.drawRect(0f, top.toFloat(), width.toFloat(), (top + big + 60 + label + gap).toFloat(), Paint().apply { color = ground })
+            text.color = ink
+            glyphs.forEachIndexed { i, glyph ->
+                val x = gap + i * (big + gap)
+                WeatherGlyphs.draw(canvas, glyph, x.toFloat(), (top + gap).toFloat(), big.toFloat(), light)
+                WeatherGlyphs.draw(canvas, glyph, x.toFloat(), (top + gap + big + 4).toFloat(), 48f, light)
+                WeatherGlyphs.draw(canvas, glyph, (x + 70).toFloat(), (top + gap + big + 4 + 16).toFloat(), 28f, light)
+                WeatherGlyphs.draw(canvas, glyph, (x + 116).toFloat(), (top + gap + big + 4 + 24).toFloat(), 18f, light)
+                canvas.drawText(glyph.name, x + big / 2f, (top + gap + big + 60 + 22).toFloat(), text)
+            }
+        }
+        file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        sheet.recycle()
     }
 
     private fun sheet(backdrop: Backdrop, file: File) {
