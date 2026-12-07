@@ -20,6 +20,7 @@ import com.namazim.app.wallpaper.Fall
 import com.namazim.app.wallpaper.Overlays
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.TimeSlot
+import com.namazim.app.wallpaper.panelShows
 import com.namazim.app.weather.Conditions
 import com.namazim.app.weather.Forecast
 import com.namazim.app.weather.Glyph
@@ -521,6 +522,16 @@ class OverlayTest {
         // The wallpaper is repainted only when the overlay differs: equal input must compare equal.
         assertEquals(Overlays.build(timeline(), forecast(), at(14, 10)), Overlays.build(timeline(), forecast(), at(14, 11)))
         assertFalse(Overlays.build(timeline(), forecast(), at(14, 10)) == Overlays.build(timeline(), forecast(), at(15, 40)))
+    }
+
+    @Test
+    fun theLiveWallpaperShowsThePanelOnTheLockScreenOnly() {
+        // One picture for both screens: only while the phone is locked.
+        assertTrue(panelShows(servesHome = true, servesLock = true, locked = true))
+        assertFalse(panelShows(servesHome = true, servesLock = true, locked = false))
+        // A picture of its own for each screen.
+        assertTrue(panelShows(servesHome = false, servesLock = true, locked = false))
+        assertFalse(panelShows(servesHome = true, servesLock = false, locked = true))
     }
 }
 

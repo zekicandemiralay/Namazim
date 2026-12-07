@@ -61,7 +61,7 @@ data class Settings(
     val wallpaperEffects: Boolean = true,
     /** Show the next ezan, the weather and the day's times on the wallpaper. */
     val wallpaperOverlay: Boolean = true,
-    val overlayPosition: OverlayPosition = OverlayPosition.MIDDLE,
+    val overlayPosition: OverlayPosition = OverlayPosition.BOTTOM,
 ) {
     fun notifyMode(v: Vakit): NotifyMode = notify[v] ?: if (v == Vakit.GUNES) NotifyMode.OFF else NotifyMode.SOUND
 }
@@ -105,7 +105,8 @@ class SettingsStore(context: Context) {
             backdrop = prefs.getString("backdrop", null) ?: d.backdrop,
             wallpaperEffects = prefs.getBoolean("wallpaperEffects", d.wallpaperEffects),
             wallpaperOverlay = prefs.getBoolean("wallpaperOverlay", d.wallpaperOverlay),
-            overlayPosition = enumOrNull<OverlayPosition>(prefs.getString("overlayPosition", null)) ?: d.overlayPosition,
+            // Not "overlayPosition": that was chosen while the panel was on the home screen too.
+            overlayPosition = enumOrNull<OverlayPosition>(prefs.getString("lockPanelPosition", null)) ?: d.overlayPosition,
         )
     }
 
@@ -130,7 +131,7 @@ class SettingsStore(context: Context) {
         e.putString("backdrop", s.backdrop)
         e.putBoolean("wallpaperEffects", s.wallpaperEffects)
         e.putBoolean("wallpaperOverlay", s.wallpaperOverlay)
-        e.putString("overlayPosition", s.overlayPosition.name)
+        e.putString("lockPanelPosition", s.overlayPosition.name)
         e.apply()
     }
 

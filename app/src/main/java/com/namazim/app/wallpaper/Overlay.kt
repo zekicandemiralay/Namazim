@@ -13,7 +13,7 @@ import com.namazim.app.weather.Forecast
 import com.namazim.app.weather.WeatherCodes
 import com.namazim.app.weather.WeatherGlyphs
 
-/** Where the prayer-times panel stands on the wallpaper. */
+/** Where the prayer-times panel stands on the lock screen's wallpaper. */
 enum class OverlayPosition(val title: String) { TOP("Üst"), MIDDLE("Orta"), BOTTOM("Alt") }
 
 /** One vakit in the row of six. [code] and [temperature] are the weather expected at that time. */
@@ -77,8 +77,8 @@ class OverlayPicture(val bitmap: Bitmap, val x: Float, val y: Float)
  * wallpaper look alike.
  */
 object OverlayPainter {
-    // Design units: the screen is 1000 wide. Launchers enlarge a wallpaper by about a tenth (so that it can slide
-    // behind the home pages), which pushes the edges off the screen: keep well inside.
+    // Design units: the screen is 1000 wide. The system enlarges a wallpaper by about a tenth, also behind the lock
+    // screen, which pushes the edges off the screen: keep well inside.
     private const val MARGIN = 90f
     private const val PANEL_W = 1000f - 2 * MARGIN
     private const val PAD = 34f
@@ -89,7 +89,14 @@ object OverlayPainter {
     private val GOLD = Color.rgb(0xE0, 0xBE, 0x6A)
     private val SOFT = Color.argb(0xD0, 0xFF, 0xFF, 0xFF)
 
-    fun render(overlay: Overlay, width: Int, height: Int, position: OverlayPosition): OverlayPicture {
+    /** [live]: for the animated wallpaper, which is shown as drawn, while a still one is shown a little enlarged. */
+    fun render(
+        overlay: Overlay,
+        width: Int,
+        height: Int,
+        position: OverlayPosition,
+        live: Boolean = false,
+    ): OverlayPicture {
         val u = width / 1000f
         val w = (PANEL_W * u).toInt().coerceAtLeast(1)
         val h = (PANEL_H * u).toInt().coerceAtLeast(1)
@@ -98,10 +105,13 @@ object OverlayPainter {
         canvas.scale(u, u)
         paint(canvas, overlay)
         val y = when (position) {
-            // Away from the status bar above and the dock and search bar below, also after the enlargement.
+            // Below the status bar. Free when there are no notifications; the small clock sits here otherwise.
             OverlayPosition.TOP -> height * 0.14f
+            // Free under a clock at the top; some phones put a very large clock here.
             OverlayPosition.MIDDLE -> (height - h) / 2f
-            OverlayPosition.BOTTOM -> height * 0.80f - h
+            // Under that large clock and above the lock icon and the corner shortcuts. The enlargement of a still
+            // picture carries it further down by itself.
+            OverlayPosition.BOTTOM -> height * (if (live) 0.87f else 0.855f) - h
         }
         return OverlayPicture(bitmap, MARGIN * u, y)
     }

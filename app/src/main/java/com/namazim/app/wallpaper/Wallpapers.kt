@@ -69,17 +69,25 @@ object Wallpapers {
 
         // The user picked another wallpaper themselves since our last one: leave theirs alone.
         if (!force && changedByUser(manager, prefs.getInt("idHome", 0), prefs.getInt("idLock", 0))) {
+            releaseLockScreen(context)
             app.settings.update { it.copy(wallpaperMode = WallpaperMode.NONE) }
             prefs.edit().clear().putBoolean("stopped", true).apply()
             return true
         }
 
+        val home = which and WallpaperManager.FLAG_SYSTEM
+        val lock = which and WallpaperManager.FLAG_LOCK
+        if (lock == 0) releaseLockScreen(context)
+
         val current = current(context, settings)
+        // The panel is for the lock screen only: the home screen has icons and widgets of its own.
+        val overlay = current.overlay.takeIf { lock != 0 }
         val (width, height) = screenSize(context)
         val scene = current.scene
+        // "panel-on-lock" makes a wallpaper painted by an older version, with the panel on both, be redone.
         val key = listOf(
-            current.backdrop.id, scene,
-            settings.wallpaperEffects, which, width, height, current.overlay, settings.overlayPosition,
+            "panel-on-lock", current.backdrop.id, scene,
+            settings.wallpaperEffects, which, width, height, overlay, settings.overlayPosition,
         ).joinToString("|")
         if (!force && key == prefs.getString("key", null)) return true
 
@@ -88,17 +96,22 @@ object Wallpapers {
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
             SceneRenderer(scene, settings.wallpaperEffects).draw(canvas, image, width, height, time = STILL_TIME)
-            current.overlay?.let {
-                val panel = OverlayPainter.render(it, width, height, settings.overlayPosition)
+            if (overlay == null) {
+                manager.setBitmap(bitmap, null, true, which)
+            } else {
+                // The home screen first, while the picture is still bare.
+                if (home != 0) manager.setBitmap(bitmap, null, true, home)
+                val panel = OverlayPainter.render(overlay, width, height, settings.overlayPosition)
                 canvas.drawBitmap(panel.bitmap, panel.x, panel.y, null)
                 panel.bitmap.recycle()
+                manager.setBitmap(bitmap, null, true, lock)
             }
-            manager.setBitmap(bitmap, null, true, which)
             bitmap.recycle()
             prefs.edit()
                 .putString("key", key)
-                .putInt("idHome", if (which and WallpaperManager.FLAG_SYSTEM != 0) manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) else 0)
-                .putInt("idLock", if (which and WallpaperManager.FLAG_LOCK != 0) manager.getWallpaperId(WallpaperManager.FLAG_LOCK) else 0)
+                .putInt("idHome", if (home != 0) manager.getWallpaperId(WallpaperManager.FLAG_SYSTEM) else 0)
+                .putInt("idLock", if (lock != 0) manager.getWallpaperId(WallpaperManager.FLAG_LOCK) else 0)
+                .putBoolean("panelOnLock", overlay != null)
                 .putBoolean("stopped", false)
                 .apply()
         }.isSuccess
@@ -108,6 +121,22 @@ object Wallpapers {
     private fun changedByUser(manager: WallpaperManager, homeId: Int, lockId: Int): Boolean {
         fun differs(id: Int, which: Int) = id > 0 && manager.getWallpaperId(which).let { it > 0 && it != id }
         return differs(homeId, WallpaperManager.FLAG_SYSTEM) || differs(lockId, WallpaperManager.FLAG_LOCK)
+    }
+
+    /**
+     * Takes our lock-screen picture off again if it carries the panel and is still the one we set: once the app
+     * stops repainting it, its times would be wrong. The lock screen then shows the home screen's wallpaper.
+     */
+    @Synchronized
+    fun releaseLockScreen(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val ours = prefs.getInt("idLock", 0)
+        if (ours <= 0 || !prefs.getBoolean("panelOnLock", true)) return
+        val manager = WallpaperManager.getInstance(context)
+        if (manager.getWallpaperId(WallpaperManager.FLAG_LOCK) == ours) {
+            runCatching { manager.clear(WallpaperManager.FLAG_LOCK) }
+        }
+        prefs.edit().remove("idLock").remove("panelOnLock").remove("key").apply()
     }
 
     /** True after automatic changing was switched off because the user chose their own wallpaper. */

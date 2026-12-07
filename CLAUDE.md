@@ -10,8 +10,9 @@ All UI text is Turkish; code and comments are English.
 - `notify/` alarm planning (`Planner` is pure), notifications, receivers, WorkManager refresh
 - `wallpaper/` `Backdrop` (a photo + sky mask), `Scene` (hour + weather), `SceneRenderer` (paints sky, light
   and weather onto the photo; used by both wallpapers, the in-app pictures and previews), `Overlay` (the
-  prayer-times panel painted on top: pure `Overlays.build` + `OverlayPainter`; keep it inside the middle 80% of
-  the screen, launchers enlarge a wallpaper by about a tenth)
+  prayer-times panel painted on top: pure `Overlays.build` + `OverlayPainter`; **lock screen only** (owner's
+  requirement: the home screen has widgets). The system enlarges a wallpaper by about a tenth, so keep clear of the
+  edges, and check both lock layouts: small clock with notifications, large clock without)
 - `widget/` the three home-screen widgets (RemoteViews)
 - `ui/` Compose screens
 
@@ -47,6 +48,9 @@ before committing (sync can leave conflict copies or restore old files).
   sends changes.
 
 ## Releasing
+Owner's standing instruction: every new fix or addition gets committed, pushed and released, without asking first.
+Build and test it before that.
+
 Tag `vX.Y.Z` and push; `.github/workflows/build.yml` tests, signs and publishes (needs the
 `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` repository secrets).
 

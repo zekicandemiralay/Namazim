@@ -107,6 +107,17 @@ fun WallpaperScreen(onBack: () -> Unit) {
         }
     }
 
+    /** The app stops painting still pictures: none of ours may stay on the lock screen with old times on it. */
+    fun letGo(then: () -> Unit = {}) {
+        scope.launch {
+            withContext(Dispatchers.IO) {
+                Wallpapers.releaseLockScreen(context)
+                Wallpapers.reset(context)
+            }
+            then()
+        }
+    }
+
     ScrollPage("Arka Plan", onBack) {
         SceneView(
             current.backdrop,
@@ -122,7 +133,8 @@ fun WallpaperScreen(onBack: () -> Unit) {
             overlayPosition = settings.overlayPosition,
         )
         Text(
-            "${current.backdrop.title}\n${scene.title}${if (trying) " (deneme)" else " (şu an)"}",
+            "${current.backdrop.title}\n${scene.title}${if (trying) " (deneme)" else " (şu an)"}" +
+                if (current.overlay != null) "\nKilit ekranı görünümü" else "",
             Modifier.fillMaxWidth(),
             textAlign = TextAlign.Center,
             style = MaterialTheme.typography.bodyMedium,
@@ -165,7 +177,7 @@ fun WallpaperScreen(onBack: () -> Unit) {
         Section("Telefonun duvar kağıdı") {
             ModeLine("Kapalı", "Uygulama duvar kağıdınıza dokunmaz.", settings.wallpaperMode == WallpaperMode.NONE) {
                 app.settings.update { it.copy(wallpaperMode = WallpaperMode.NONE) }
-                Wallpapers.reset(context)
+                letGo()
             }
             ModeLine(
                 "Duvar kağıdı",
@@ -181,8 +193,7 @@ fun WallpaperScreen(onBack: () -> Unit) {
                 settings.wallpaperMode == WallpaperMode.LIVE,
             ) {
                 app.settings.update { it.copy(wallpaperMode = WallpaperMode.LIVE) }
-                Wallpapers.reset(context)
-                openLivePicker(context)
+                letGo { openLivePicker(context) }
             }
         }
 
@@ -206,7 +217,7 @@ fun WallpaperScreen(onBack: () -> Unit) {
             SwitchLine(
                 "Vakit bilgisi",
                 settings.wallpaperOverlay,
-                "Sıradaki ezan, hava durumu ve günün vakitleri duvar kağıdında görünsün",
+                "Sıradaki ezan, hava durumu ve günün vakitleri yalnızca kilit ekranında görünür",
             ) { on ->
                 app.settings.update { it.copy(wallpaperOverlay = on) }
                 if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")
@@ -222,8 +233,15 @@ fun WallpaperScreen(onBack: () -> Unit) {
                     }, { Text(position.title) })
                 }
             }
+            val homeOnly = settings.wallpaperMode == WallpaperMode.STILL && settings.wallpaperTarget == WallpaperTarget.HOME
             Text(
-                "Kilit ekranında ve ana ekranda aynı yerde görünür. Saat ya da simgelerle çakışırsa başka bir yer seçin.",
+                when {
+                    homeOnly -> "Yalnızca ana ekranı seçtiğiniz için bilgi görünmez. Yukarıdan “Kilit ekranı” ya da “İkisi de” seçin."
+                    settings.wallpaperMode == WallpaperMode.LIVE ->
+                        "Canlı duvar kağıdını ayarlarken ana ekran ile kilit ekranını birlikte seçin; yoksa bilgi görünmez. " +
+                            "Kilit ekranının saatiyle çakışırsa başka bir yer seçin."
+                    else -> "Kilit ekranının saatiyle ya da bildirimlerle çakışırsa başka bir yer seçin."
+                },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

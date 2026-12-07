@@ -47,7 +47,7 @@ fun SceneView(
     focus: Boolean = false,
     readable: Boolean = true,
     overlay: Overlay? = null,
-    overlayPosition: OverlayPosition = OverlayPosition.MIDDLE,
+    overlayPosition: OverlayPosition = OverlayPosition.BOTTOM,
 ) {
     val context = LocalContext.current
     var area by remember { mutableStateOf(IntSize.Zero) }

@@ -1,16 +1,30 @@
 package com.namazim.app.wallpaper
 
+import android.app.KeyguardManager
+import android.app.WallpaperManager
+import android.content.BroadcastReceiver
 import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.service.wallpaper.WallpaperService
 import android.view.SurfaceHolder
+import androidx.core.content.ContextCompat
 import com.namazim.app.app
 import java.util.concurrent.Executors
 
-/** The animated wallpaper: clouds drift, rain falls and snow settles while the home screen is showing. */
+/**
+ * Whether the prayer-times panel belongs on the animated wallpaper just now. It is for the lock screen only; one
+ * picture usually serves both screens, so then it depends on whether the phone is locked.
+ */
+internal fun panelShows(servesHome: Boolean, servesLock: Boolean, locked: Boolean): Boolean =
+    servesLock && (!servesHome || locked)
+
+/** The animated wallpaper: clouds drift, rain falls and snow settles while it is showing. */
 class NamazimWallpaperService : WallpaperService() {
     override fun onCreateEngine(): Engine = SceneEngine()
 
@@ -29,6 +43,34 @@ class NamazimWallpaperService : WallpaperService() {
         private var loading = false
         private var destroyed = false
         private val frame = Runnable { draw() }
+        /** Locking and unlocking change what belongs on the picture: redraw without waiting for the next frame. */
+        private val lockChanges = object : BroadcastReceiver() {
+            override fun onReceive(context: Context, intent: Intent) = draw()
+        }
+
+        override fun onCreate(surfaceHolder: SurfaceHolder) {
+            super.onCreate(surfaceHolder)
+            val filter = IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+                addAction(Intent.ACTION_USER_PRESENT)
+            }
+            ContextCompat.registerReceiver(this@NamazimWallpaperService, lockChanges, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
+
+        private fun panelWanted(): Boolean {
+            // Before Android 14 the system does not say which screens a picture serves: take it to be both.
+            val screens = if (Build.VERSION.SDK_INT >= 34) {
+                wallpaperFlags
+            } else {
+                WallpaperManager.FLAG_SYSTEM or WallpaperManager.FLAG_LOCK
+            }
+            return panelShows(
+                servesHome = screens and WallpaperManager.FLAG_SYSTEM != 0,
+                servesLock = screens and WallpaperManager.FLAG_LOCK != 0,
+                locked = getSystemService(KeyguardManager::class.java).isKeyguardLocked,
+            )
+        }
 
         override fun onVisibilityChanged(isVisible: Boolean) {
             visible = isVisible
@@ -54,6 +96,7 @@ class NamazimWallpaperService : WallpaperService() {
 
         override fun onDestroy() {
             destroyed = true
+            unregisterReceiver(lockChanges)
             main.removeCallbacks(frame)
             loader.shutdown()
             super.onDestroy()
@@ -82,7 +125,11 @@ class NamazimWallpaperService : WallpaperService() {
                 val key = "${current.backdrop.id}|${current.scene}|${settings.wallpaperEffects}|$w|$h|" +
                     "${current.overlay}|${settings.overlayPosition}"
                 val image = if (key != had) loadBackdrop(context, current.backdrop, w, h) else null
-                val drawn = if (key != had) current.overlay?.let { OverlayPainter.render(it, w, h, settings.overlayPosition) } else null
+                val drawn = if (key != had) {
+                    current.overlay?.let { OverlayPainter.render(it, w, h, settings.overlayPosition, live = true) }
+                } else {
+                    null
+                }
                 main.post {
                     loading = false
                     if (destroyed || key == shown) return@post
@@ -105,7 +152,7 @@ class NamazimWallpaperService : WallpaperService() {
                 if (canvas != null) {
                     try {
                         renderer.draw(canvas, picture, width, height, (SystemClock.elapsedRealtime() % 3_600_000L) / 1000f, pan)
-                        panel?.let { canvas.drawBitmap(it.bitmap, it.x, it.y, null) }
+                        panel?.takeIf { panelWanted() }?.let { canvas.drawBitmap(it.bitmap, it.x, it.y, null) }
                     } finally {
                         runCatching { holder.unlockCanvasAndPost(canvas) }
                     }
