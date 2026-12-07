@@ -34,16 +34,42 @@
         android:textSize="28sp"
         android:textStyle="bold" />
 
-    <TextView
-        android:id="@+id/next_time"
+    <LinearLayout
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:maxLines="1"
-        android:shadowColor="#80000000"
-        android:shadowRadius="4"
-        android:text="İkindi 15:28"
-        android:textColor="@color/white"
-        android:textSize="14sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/next_time"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowRadius="4"
+            android:text="İkindi 15:28"
+            android:textColor="@color/white"
+            android:textSize="14sp" />
+
+        <!-- The weather expected at that time. -->
+        <ImageView
+            android:id="@+id/next_icon"
+            android:layout_width="14dp"
+            android:layout_height="14dp"
+            android:layout_marginStart="5dp"
+            android:contentDescription="@null" />
+
+        <TextView
+            android:id="@+id/next_temp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="1dp"
+            android:maxLines="1"
+            android:shadowColor="#80000000"
+            android:shadowRadius="4"
+            android:textColor="@color/white_soft"
+            android:textSize="11sp" />
+    </LinearLayout>
 
     <LinearLayout
         android:layout_width="wrap_content"

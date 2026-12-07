@@ -498,8 +498,42 @@ class OverlayTest {
     }
 
     @Test
+    fun theNextEzanCarriesTheWeatherOfItsOwnHour() {
+        val overlay = Overlays.build(timeline(), forecast(), at(14, 10))
+        assertEquals("İkindi", overlay.nextName)
+        assertEquals("${hourOf(Vakit.IKINDI)}°", overlay.nextTemperature)
+        assertEquals(3, overlay.nextCode)
+        // Tomorrow's İmsak lies past the end of this sample: nothing rather than today's weather.
+        assertNull(Overlays.build(timeline(), forecast(), at(23, 0)).nextTemperature)
+    }
+
+    @Test
+    fun onceYatsiIsInTheRowLooksAheadAndAgreesWithTheNextEzan() {
+        val timeline = timeline()
+        // Yesterday 00:00 to the end of tomorrow; the temperature counts the hours, so each day's differ.
+        val hours = (-24 until 48).map { h ->
+            Hour(time = at(0) + h * 3_600_000L, temperature = h.toDouble(), rainChance = 0, code = 0, isDay = false, uvIndex = 0.0, windSpeed = 0.0)
+        }
+        val forecast = forecast().copy(hours = hours)
+        fun shown(now: Long, vakit: Vakit) = Overlays.build(timeline, forecast, now).cells.first { it.name == vakit.title }.temperature
+        fun on(date: java.time.LocalDate, vakit: Vakit) = "${Math.floorDiv(timeline.day(date)[vakit] - at(0), 3_600_000L)}°"
+
+        // In the evening, after Yatsı: tomorrow's İmsak, the same as beside the next ezan; Yatsı stays tonight's.
+        assertEquals(on(DAY.plusDays(1), Vakit.IMSAK), shown(at(23, 0), Vakit.IMSAK))
+        assertEquals(Overlays.build(timeline, forecast, at(23, 0)).nextTemperature, shown(at(23, 0), Vakit.IMSAK))
+        assertEquals(on(DAY, Vakit.YATSI), shown(at(23, 0), Vakit.YATSI))
+        // After midnight the row is still yesterday's: it looks ahead to today, and Yatsı keeps yesterday evening's.
+        assertEquals(on(DAY, Vakit.OGLE), shown(at(1, 0), Vakit.OGLE))
+        assertEquals(on(DAY.minusDays(1), Vakit.YATSI), shown(at(1, 0), Vakit.YATSI))
+        // By day: today's own times, also those already past.
+        assertEquals(on(DAY, Vakit.IMSAK), shown(at(14, 10), Vakit.IMSAK))
+    }
+
+    @Test
     fun noForecastMeansNoWeatherAnywhere() {
         val overlay = Overlays.build(timeline(), null, at(10))
+        assertNull(overlay.nextCode)
+        assertNull(overlay.nextTemperature)
         assertNull(overlay.weatherCode)
         assertNull(overlay.weatherTemperature)
         assertTrue(overlay.cells.all { it.code == null && it.temperature == null })

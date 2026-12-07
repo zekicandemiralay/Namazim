@@ -16,7 +16,7 @@ import com.namazim.app.weather.WeatherGlyphs
 /** Where the prayer-times panel stands on the lock screen's wallpaper. */
 enum class OverlayPosition(val title: String) { TOP("Üst"), MIDDLE("Orta"), BOTTOM("Alt") }
 
-/** One vakit in the row of six. [code] and [temperature] are the weather expected at that time. */
+/** One vakit in the row of six. [code] and [temperature] are the weather expected then ([Timeline.weatherTime]). */
 data class OverlayCell(
     val name: String,
     val clock: String,
@@ -31,6 +31,10 @@ data class Overlay(
     /** The next ezan (Güneş has none) and its time. */
     val nextName: String,
     val nextClock: String,
+    /** The weather expected at that ezan; null if the forecast does not say. */
+    val nextCode: Int?,
+    val nextIsDay: Boolean,
+    val nextTemperature: String?,
     /** The weather now; null while there is no forecast. */
     val weatherCode: Int?,
     val weatherIsDay: Boolean,
@@ -47,18 +51,21 @@ object Overlays {
         val next = timeline.events(moment.prayerDay, 3).first { it.at > now && it.vakit != Vakit.GUNES }
         val code = forecast?.codeAt(now)
         val temperature = forecast?.temperatureAt(now)
+        val atNext = forecast?.hourAt(next.at)
         return Overlay(
             nextName = next.vakit.title,
             nextClock = Format.clock(next.at, zone),
+            nextCode = atNext?.code,
+            nextIsDay = atNext?.isDay ?: true,
+            nextTemperature = atNext?.let { Format.degrees(it.temperature) },
             weatherCode = if (temperature != null) code else null,
             weatherIsDay = forecast?.isDayAt(now) ?: true,
             weatherTemperature = temperature?.let { Format.degrees(it) },
             cells = Vakit.entries.map { vakit ->
-                val at = moment.day[vakit]
-                val hour = forecast?.hourAt(at)
+                val hour = forecast?.hourAt(timeline.weatherTime(moment, vakit))
                 OverlayCell(
                     name = vakit.title,
-                    clock = Format.clock(at, zone),
+                    clock = Format.clock(moment.day[vakit], zone),
                     code = hour?.code,
                     isDay = hour?.isDay ?: true,
                     temperature = hour?.let { Format.degrees(it.temperature) },
@@ -141,7 +148,18 @@ object OverlayPainter {
         val name = text(Color.WHITE, 46f)
         canvas.drawText(o.nextName, PAD, PAD + 104f, name)
         val nameWidth = name.measureText(o.nextName)
-        canvas.drawText(o.nextClock, PAD + nameWidth + 22f, PAD + 104f, text(Color.WHITE, 78f, bold = true))
+        val clock = text(Color.WHITE, 78f, bold = true)
+        canvas.drawText(o.nextClock, PAD + nameWidth + 22f, PAD + 104f, clock)
+        var leftEnd = PAD + nameWidth + 22f + clock.measureText(o.nextClock)
+        // Beside it, small: the weather expected at that ezan.
+        if (o.nextCode != null && o.nextTemperature != null) {
+            val icon = 44f
+            val start = leftEnd + 18f
+            val small = text(SOFT, 32f)
+            WeatherGlyphs.draw(canvas, WeatherGlyphs.of(o.nextCode, o.nextIsDay), start, PAD + 64f, icon)
+            canvas.drawText(o.nextTemperature, start + icon + 6f, PAD + 98f, small)
+            leftEnd = start + icon + 6f + small.measureText(o.nextTemperature)
+        }
 
         // Header, right: the weather now.
         if (o.weatherCode != null && o.weatherTemperature != null) {
@@ -151,7 +169,13 @@ object OverlayPainter {
             val iconSize = 92f
             val iconLeft = right - temperature.measureText(o.weatherTemperature) - 12f - iconSize
             WeatherGlyphs.draw(canvas, WeatherGlyphs.of(o.weatherCode, o.weatherIsDay), iconLeft, PAD - 8f, iconSize)
-            canvas.drawText(WeatherCodes.title(o.weatherCode), right, PAD + 112f, text(SOFT, 27f, align = Paint.Align.RIGHT))
+            // A long description shrinks rather than run into the ezan's side.
+            val title = WeatherCodes.title(o.weatherCode)
+            val describe = text(SOFT, 27f, align = Paint.Align.RIGHT)
+            val room = right - leftEnd - 18f
+            val wanted = describe.measureText(title)
+            if (wanted > room) describe.textSize *= room / wanted
+            canvas.drawText(title, right, PAD + 112f, describe)
         }
 
         // The six vakits with the weather expected at each.

@@ -76,6 +76,9 @@ object Widgets {
     /** Pictures are drawn at this size and scaled by the view: sharp on every screen, small to send. */
     private const val ICON_PX = 72
 
+    /** What "İkindi 15:28" with its weather needs, padding included, at the normal font size. */
+    private const val NEXT_FULL_WIDTH_DP = 150
+
     /** The drawn icon and the temperature, or nothing while there is no forecast. */
     private fun weather(views: RemoteViews, iconId: Int, tempId: Int, code: Int?, isDay: Boolean, temperature: Double?) {
         if (code == null || temperature == null) {
@@ -100,7 +103,7 @@ object Widgets {
 
     fun update(context: Context, manager: AppWidgetManager, provider: Class<*>, id: Int) {
         val views = when (provider) {
-            NextVakitWidget::class.java -> next(context)
+            NextVakitWidget::class.java -> next(context, manager.getAppWidgetOptions(id))
             TimesWidget::class.java -> times(context, manager.getAppWidgetOptions(id))
             else -> text(context)
         }
@@ -149,19 +152,28 @@ object Widgets {
         views.setChronometer(R.id.countdown, base, null, true)
     }
 
-    internal fun next(context: Context): RemoteViews {
+    internal fun next(context: Context, options: Bundle): RemoteViews {
         val app = context.app
         val timeline = app.timeline()
         val moment = timeline.at(System.currentTimeMillis())
         val next = moment.next
+        // The width in the upright position; 0 while the launcher has not said yet.
+        val width = options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 0)
+        // Too narrow for name, time and weather side by side: the line above already names the vakit.
+        val narrow = width > 0 && width < NEXT_FULL_WIDTH_DP * context.resources.configuration.fontScale
         return RemoteViews(context.packageName, R.layout.widget_next).apply {
             background(context, this)
             setTextViewText(R.id.next_label, "${Format.toward(next)} kalan")
-            setTextViewText(R.id.next_time, "${next.vakit.title} ${Format.clock(next.at, timeline.zone)}")
+            val clock = Format.clock(next.at, timeline.zone)
+            setTextViewText(R.id.next_time, if (narrow) clock else "${next.vakit.title} $clock")
             setTextViewText(R.id.place, app.settings.value.place.name)
             val now = System.currentTimeMillis()
             val forecast = app.weather.cached(app.settings.value.place)
             weather(this, R.id.weather_icon, R.id.weather, forecast?.codeAt(now), forecast?.isDayAt(now) ?: true, forecast?.temperatureAt(now))
+            val atNext = forecast?.hourAt(next.at)
+            weather(this, R.id.next_icon, R.id.next_temp, atNext?.code, atNext?.isDay ?: true, atNext?.temperature)
+            // Without a forecast the time stays centred.
+            if (atNext == null) setViewVisibility(R.id.next_icon, View.GONE)
             countdown(this, next.at)
             setOnClickPendingIntent(R.id.root, open(context, "vakitler"))
         }
@@ -193,7 +205,7 @@ object Widgets {
                 val active = moment.current.vakit == vakit
                 setInt(CELLS[i], "setBackgroundResource", if (active) R.drawable.widget_cell_active else 0)
                 // The weather expected at that vakit.
-                val hour = forecast?.hourAt(moment.day[vakit])
+                val hour = forecast?.hourAt(timeline.weatherTime(moment, vakit))
                 weather(this, WEATHER_ICONS[i], WEATHER_TEMPS[i], hour?.code, hour?.isDay ?: true, hour?.temperature)
 
                 val namaz = vakit.namaz

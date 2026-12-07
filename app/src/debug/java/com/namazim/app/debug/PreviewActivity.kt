@@ -121,6 +121,24 @@ class PreviewActivity : Activity() {
         file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
         full.recycle()
         sheet.recycle()
+        longestPanel(File(file.parentFile, "overlay-long.png"), overlay)
+    }
+
+    /** The panel with the longest words and widest numbers it can be given, to see that nothing collides. */
+    private fun longestPanel(file: File, from: com.namazim.app.wallpaper.Overlay) {
+        val long = from.copy(
+            nextName = "İkindi", nextClock = "20:58", nextCode = 95, nextTemperature = "-28°",
+            weatherCode = 99, weatherTemperature = "-28°",
+            cells = from.cells.map { it.copy(code = 95, temperature = "-28°") },
+        )
+        val panel = com.namazim.app.wallpaper.OverlayPainter.render(long, 1080, 2400, com.namazim.app.wallpaper.OverlayPosition.BOTTOM)
+        val sheet = Bitmap.createBitmap(panel.bitmap.width, panel.bitmap.height, Bitmap.Config.ARGB_8888)
+        Canvas(sheet).apply {
+            drawColor(Color.rgb(0x4A, 0x6A, 0x88))
+            drawBitmap(panel.bitmap, 0f, 0f, null)
+        }
+        file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        sheet.recycle()
     }
 
     /** The two vakit widgets as the launcher would draw them, at a few sizes. */
@@ -132,7 +150,9 @@ class PreviewActivity : Activity() {
             "times 320x130" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) }) to (320 to 130)),
             "times 320x250" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 250) }) to (320 to 250)),
             "times 260x130" to (Widgets.times(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT, 130) }) to (260 to 130)),
-            "next 110x110" to (Widgets.next(this) to (110 to 110)),
+            "next 110x110" to (Widgets.next(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 110) }) to (110 to 110)),
+            "next 150x110" to (Widgets.next(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150) }) to (150 to 110)),
+            "next 180x180" to (Widgets.next(this, Bundle().apply { putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 180) }) to (180 to 180)),
         )
         val pad = 16
         val width = shots.maxOf { px(it.second.second.first) } + 2 * pad

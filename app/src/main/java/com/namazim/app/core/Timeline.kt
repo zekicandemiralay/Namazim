@@ -42,6 +42,18 @@ class Timeline(private val times: (LocalDate) -> DayTimes, val zone: ZoneId) {
             Vakit.entries.map { VakitEvent(date, it, t[it]) }
         }
 
+    /**
+     * The time whose weather belongs beside [vakit] in today's list. Once Yatsı is in, the other five are over for
+     * the day and what matters is when they come next; that also keeps the list in step with the "next ezan" shown
+     * beside it.
+     */
+    fun weatherTime(moment: Moment, vakit: Vakit): Long =
+        if (moment.current.vakit == Vakit.YATSI && vakit != Vakit.YATSI) {
+            day(moment.prayerDay.plusDays(1))[vakit]
+        } else {
+            moment.day[vakit]
+        }
+
     fun window(date: LocalDate, namaz: Namaz): PrayerWindow {
         val t = day(date)
         val end = if (namaz == Namaz.YATSI) day(date.plusDays(1))[Vakit.IMSAK] else t[namaz.end]

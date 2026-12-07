@@ -45,6 +45,9 @@ class WeatherRepository(context: Context) {
                         "latitude" to lat, "longitude" to lon,
                         "current" to CURRENT, "hourly" to HOURLY, "daily" to DAILY,
                         "timezone" to "auto", "forecast_days" to "10", "timeformat" to "unixtime",
+                        // Until imsak the times shown are still yesterday's (see Moment.prayerDay): they need
+                        // yesterday's hours, or the weather beside every one of them is blank after midnight.
+                        "past_days" to "1",
                     ),
                 ),
             )

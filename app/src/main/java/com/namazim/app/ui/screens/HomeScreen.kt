@@ -171,8 +171,8 @@ fun HomeScreen(open: (String) -> Unit) {
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
                         )
-                        // The weather expected at that vakit.
-                        val hour = forecast?.hourAt(times[vakit])
+                        // The weather expected at that vakit; today's list agrees with the widgets.
+                        val hour = forecast?.hourAt(if (offset == 0) timeline.weatherTime(moment, vakit) else times[vakit])
                         Row(Modifier.width(76.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (hour != null) {
                                 WeatherIcon(hour.code, hour.isDay, 24.dp, onLight = true)
