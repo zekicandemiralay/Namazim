@@ -18,6 +18,9 @@ import com.namazim.app.ui.Line
 import com.namazim.app.ui.ScrollPage
 import com.namazim.app.ui.Section
 
+/** docs/privacy.html, served by GitHub Pages; the Play listing needs the same address. */
+private const val PRIVACY_URL = "https://zekicandemiralay.github.io/Namazim/privacy.html"
+
 private fun browse(context: Context, url: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
         .onFailure { Toast.makeText(context, url, Toast.LENGTH_LONG).show() }
@@ -45,12 +48,15 @@ fun AboutScreen(onBack: () -> Unit) {
             Paragraph(
                 "İnternete yalnızca şunlar için bağlanılır: hava durumu ve şehir araması (Open-Meteo; konum yaklaşık " +
                     "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konumunuz tam olarak " +
-                    "gönderilir). Yer adını bulmak için Android'in adres servisi kullanılır.",
+                    "gönderilir, ana ekran açıldığında da). Yer adını bulmak için Android'in adres servisi kullanılır.",
             )
             Paragraph(
                 "Yol tarifi ve \"Ara\" düğmeleri sizi Google Haritalar ya da telefon uygulamasına götürür; orada " +
                     "o uygulamaların gizlilik kuralları geçerlidir.",
             )
+            Line("Gizlilik politikası", "Tamamını tarayıcıda okumak için dokunun", onClick = {
+                browse(context, PRIVACY_URL)
+            })
         }
         Section("Kaynaklar") {
             Line(

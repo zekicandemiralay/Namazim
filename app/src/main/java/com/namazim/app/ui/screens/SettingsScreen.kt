@@ -63,6 +63,8 @@ private fun appNotificationSettings(context: Context) =
 
 private fun reminderTitle(minutes: Int) = if (minutes == 0) "Kapalı" else "$minutes dakika önce"
 
+private fun sahurTitle(minutes: Int) = if (minutes == 0) "Kapalı" else "$minutes dk önce"
+
 private fun yatsiTitle(end: YatsiEnd) = if (end == YatsiEnd.MIDNIGHT) "Gece yarısından önce" else "İmsaktan önce"
 
 @SuppressLint("BatteryLife")
@@ -74,6 +76,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
     var modeFor by remember { mutableStateOf<Vakit?>(null) }
     var choosingReminder by remember { mutableStateOf(false) }
     var choosingYatsi by remember { mutableStateOf(false) }
+    var choosingSahur by remember { mutableStateOf(false) }
     var choosingStyle by remember { mutableStateOf(false) }
 
     // The system screens change these behind our back: look again on return.
@@ -127,6 +130,12 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
             SwitchLine("Kandil ve bayram bildirimi", settings.holyDays, "O gün saat 10:00'da") { on ->
                 app.settings.update { it.copy(holyDays = on) }
             }
+            Line(
+                "Sahur hatırlatması",
+                "Ramazan'da imsaktan önce bildirim gönderir; çalar saat yerine geçmez.",
+                sahurTitle(settings.sahurMinutes),
+                onClick = { choosingSahur = true },
+            )
             Line("Ses ve titreşim", "Telefonun bildirim ayarlarında", onClick = { appNotificationSettings(context) })
             Line("Deneme bildirimi gönder", onClick = { Notifier.test(context) })
         }
@@ -209,6 +218,15 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
             ::reminderTitle,
             { minutes -> app.settings.update { it.copy(remindMinutes = minutes) } },
         ) { choosingReminder = false }
+    }
+    if (choosingSahur) {
+        ChoiceDialog(
+            "İmsaktan ne kadar önce?",
+            listOf(0, 30, 45, 60, 90),
+            settings.sahurMinutes,
+            ::sahurTitle,
+            { minutes -> app.settings.update { it.copy(sahurMinutes = minutes) } },
+        ) { choosingSahur = false }
     }
     if (choosingYatsi) {
         ChoiceDialog(

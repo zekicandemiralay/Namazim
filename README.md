@@ -17,6 +17,11 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
   Kur'an'dan dualar; 400'den fazla ayet ve 270 kadar hadis (Nevevî'nin Kırk Hadis'i, Buhârî, Tirmizî, Ebû Dâvûd,
   İbn Mâce): her gün yenisi, sabah, akşam ve cuma için uygun olanlar.
+- **Ramazan:** iftara ve sahurun bitmesine geri sayım, ramazanın kaçıncı günü; istenirse imsaktan 30, 45, 60 ya da
+  90 dakika önce sahur hatırlatması (bildirimdir, çalar saat yerine geçmez).
+
+Gizlilik: hesap, reklam ve analitik yok. Neyin telefondan dışarı çıktığı [gizlilik politikasında](https://zekicandemiralay.github.io/Namazim/privacy.html)
+yazılıdır ([docs/privacy.html](docs/privacy.html)).
 
 ## Kurulum
 

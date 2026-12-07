@@ -50,6 +50,8 @@ data class Settings(
     val yatsiEnd: YatsiEnd = YatsiEnd.MIDNIGHT,
     val morningDua: Boolean = true,
     val holyDays: Boolean = true,
+    /** Minutes before imsak to remind of sahur in Ramazan; 0 turns it off. */
+    val sahurMinutes: Int = 0,
     val widgetStyle: WidgetStyle = WidgetStyle.GLASS,
     val wallpaperMode: WallpaperMode = WallpaperMode.NONE,
     val wallpaperTarget: WallpaperTarget = WallpaperTarget.BOTH,
@@ -95,6 +97,7 @@ class SettingsStore(context: Context) {
             yatsiEnd = enumOrNull<YatsiEnd>(prefs.getString("yatsiEnd", null)) ?: d.yatsiEnd,
             morningDua = prefs.getBoolean("morningDua", d.morningDua),
             holyDays = prefs.getBoolean("holyDays", d.holyDays),
+            sahurMinutes = prefs.getInt("sahurMinutes", d.sahurMinutes),
             widgetStyle = enumOrNull<WidgetStyle>(prefs.getString("widgetStyle", null)) ?: d.widgetStyle,
             wallpaperMode = enumOrNull<WallpaperMode>(prefs.getString("wallpaperMode", null)) ?: d.wallpaperMode,
             wallpaperTarget = enumOrNull<WallpaperTarget>(prefs.getString("wallpaperTarget", null))
@@ -120,6 +123,7 @@ class SettingsStore(context: Context) {
         e.putString("yatsiEnd", s.yatsiEnd.name)
         e.putBoolean("morningDua", s.morningDua)
         e.putBoolean("holyDays", s.holyDays)
+        e.putInt("sahurMinutes", s.sahurMinutes)
         e.putString("widgetStyle", s.widgetStyle.name)
         e.putString("wallpaperMode", s.wallpaperMode.name)
         e.putString("wallpaperTarget", s.wallpaperTarget.name)

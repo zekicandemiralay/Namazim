@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import com.namazim.app.R
 import com.namazim.app.app
 import com.namazim.app.core.Namaz
+import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Vakit
 import com.namazim.app.core.YatsiEnd
 import com.namazim.app.data.Content
@@ -31,11 +32,13 @@ object Notifier {
     private const val SILENT = "vakit_sessiz"
     private const val REMIND = "hatirlatma"
     private const val HOLY = "dini_gunler"
+    private const val SAHUR = "sahur"
 
     private const val VAKIT_ID = 100
     private const val REMIND_ID = 200
     private const val HOLY_ID = 300
     private const val TEST_ID = 400
+    private const val SAHUR_ID = 500
 
     private const val GREEN = 0xFF0F5C46.toInt()
 
@@ -53,6 +56,7 @@ object Notifier {
         channel(SILENT, "Vakit bildirimleri (sessiz)", NotificationManager.IMPORTANCE_LOW, silent = true)
         channel(REMIND, "Vakit çıkmadan hatırlatma", NotificationManager.IMPORTANCE_HIGH)
         channel(HOLY, "Dini günler ve kandiller", NotificationManager.IMPORTANCE_DEFAULT)
+        channel(SAHUR, "Sahur hatırlatması", NotificationManager.IMPORTANCE_HIGH)
     }
 
     fun allowed(context: Context): Boolean {
@@ -107,11 +111,12 @@ object Notifier {
         val day = timeline.day(date)
         fun clock(v: Vakit) = Format.clock(day[v], zone)
 
+        val ramazan = Ramazan.isIn(date)
         val title: String
         val text: String
         when (vakit) {
             Vakit.IMSAK -> {
-                title = "Sabah namazı vakti"
+                title = if (ramazan) "Sahur bitti: sabah namazı vakti" else "Sabah namazı vakti"
                 text = "İmsak ${clock(Vakit.IMSAK)} · Güneş ${clock(Vakit.GUNES)}"
             }
             Vakit.GUNES -> {
@@ -119,7 +124,7 @@ object Notifier {
                 text = "Sabah namazının vakti çıktı (${clock(Vakit.GUNES)})."
             }
             else -> {
-                title = "${vakit.title} vakti girdi"
+                title = if (ramazan && vakit == Vakit.AKSAM) "İftar vakti" else "${vakit.title} vakti girdi"
                 val end = Format.clock(timeline.window(date, vakit.namaz!!).end, zone)
                 text = "${clock(vakit)} · Vaktin sonu: $end"
             }
@@ -188,6 +193,19 @@ object Notifier {
         val title = if (day.night) "Bu gece $name" else "Bugün $name"
         val text = Format.longDate(date) + if (day.approximate) " (tahmini)" else ""
         post(context, HOLY_ID, builder(context, HOLY, title, text, "takvim").build())
+    }
+
+    /** The sahur reminder; it leaves the shade by itself at imsak. */
+    fun sahur(context: Context, date: LocalDate) {
+        val timeline = context.app.timeline()
+        val imsak = timeline.day(date)[Vakit.IMSAK]
+        val now = System.currentTimeMillis()
+        if (now >= imsak) return
+        val text = "İmsak ${Format.clock(imsak, timeline.zone)} · ${Format.span(imsak - now)} kaldı."
+        val notification = builder(context, SAHUR, "Sahur vakti", text, "vakitler")
+            .setTimeoutAfter(imsak - now)
+            .build()
+        post(context, SAHUR_ID, notification)
     }
 
     fun test(context: Context) {

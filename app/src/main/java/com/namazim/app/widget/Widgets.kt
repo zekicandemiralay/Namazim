@@ -156,7 +156,7 @@ object Widgets {
         val next = moment.next
         return RemoteViews(context.packageName, R.layout.widget_next).apply {
             background(context, this)
-            setTextViewText(R.id.next_label, "${Format.toward(next.vakit.title)} kalan")
+            setTextViewText(R.id.next_label, "${Format.toward(next)} kalan")
             setTextViewText(R.id.next_time, "${next.vakit.title} ${Format.clock(next.at, timeline.zone)}")
             setTextViewText(R.id.place, app.settings.value.place.name)
             val now = System.currentTimeMillis()
@@ -184,7 +184,7 @@ object Widgets {
             weather(this, R.id.weather_icon, R.id.weather, forecast?.codeAt(now), forecast?.isDayAt(now) ?: true, forecast?.temperatureAt(now))
             setTextViewText(R.id.hijri, "${Hijri.of(moment.prayerDay)} · ${Format.dayMonth(moment.prayerDay)}")
             setViewVisibility(R.id.hijri, if (height in 1..150) View.GONE else View.VISIBLE)
-            setTextViewText(R.id.next_label, "${Format.toward(moment.next.vakit.title)} kalan")
+            setTextViewText(R.id.next_label, "${Format.toward(moment.next)} kalan")
             countdown(this, moment.next.at)
 
             Vakit.entries.forEachIndexed { i, vakit ->

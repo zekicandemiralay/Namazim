@@ -60,9 +60,11 @@ import com.namazim.app.app
 import com.namazim.app.data.Mosque
 import com.namazim.app.data.Mosques
 import com.namazim.app.data.Place
+import com.namazim.app.core.Fast
 import com.namazim.app.core.Hijri
 import com.namazim.app.core.Moment
 import com.namazim.app.core.Namaz
+import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
 import com.namazim.app.data.Content
@@ -80,6 +82,7 @@ import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.widget.readingFor
 import java.time.LocalDate
+import java.time.ZoneId
 
 @Composable
 fun HomeScreen(open: (String) -> Unit) {
@@ -104,6 +107,13 @@ fun HomeScreen(open: (String) -> Unit) {
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         item { Hero(now, timeline, moment, open) }
+
+        val fast = Ramazan.fastAt(timeline, now)
+        if (fast != null) {
+            // The picture above already counts down when the next vakit is the one the fast is waiting for.
+            val countdown = fast.target != moment.next.at
+            item { RamazanCard(fast, now, timeline.zone, settings.sahurMinutes, countdown, open) }
+        }
 
         val holy = Hijri.upcoming(moment.prayerDay, 1).firstOrNull()
         if (holy != null && holy.date <= moment.prayerDay.plusDays(1)) {
@@ -248,6 +258,42 @@ fun HomeScreen(open: (String) -> Unit) {
     }
 }
 
+/** The fast of the day: its two times and, with [countdown], how long until iftar or until sahur has to end. */
+@Composable
+private fun RamazanCard(
+    fast: Fast,
+    now: Long,
+    zone: ZoneId,
+    sahurMinutes: Int,
+    countdown: Boolean,
+    open: (String) -> Unit,
+) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { open("takvim") },
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(start = 18.dp, end = 18.dp, top = 16.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Text("Ramazan'ın ${fast.day}. günü", style = MaterialTheme.typography.labelLarge)
+            Spacer(Modifier.height(8.dp))
+            if (countdown) {
+                Text(if (fast.fasting) "İftara kalan süre" else "Sahurun bitmesine kalan süre")
+                Text(Format.countdown(fast.target - now), style = MaterialTheme.typography.displaySmall)
+            }
+            Text(
+                "İmsak ${Format.clock(fast.imsak, zone)} · İftar ${Format.clock(fast.iftar, zone)}",
+                fontWeight = FontWeight.SemiBold,
+            )
+            TextButton(onClick = { open("ayarlar") }) {
+                Text(if (sahurMinutes == 0) "Sahur hatırlatması kur" else "Sahur hatırlatması: imsaktan $sahurMinutes dk önce")
+            }
+        }
+    }
+}
+
 /** A shortcut to the mosque list that names the nearest mosque once it is found. */
 @Composable
 private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
@@ -352,7 +398,7 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
             }
 
             Spacer(Modifier.weight(1f))
-            Text("${Format.toward(moment.next.vakit.title)} kalan süre", color = Gold, fontSize = 16.sp, style = outline)
+            Text("${Format.toward(moment.next)} kalan süre", color = Gold, fontSize = 16.sp, style = outline)
             Text(
                 Format.countdown(moment.next.at - now),
                 color = Color.White,

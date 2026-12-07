@@ -2,6 +2,7 @@ package com.namazim.app.notify
 
 import com.namazim.app.core.Hijri
 import com.namazim.app.core.Namaz
+import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
 import com.namazim.app.data.Settings
@@ -16,6 +17,8 @@ enum class AlarmType {
     REMIND,
     /** A religious day or night. */
     HOLY,
+    /** Time to get up for sahur. */
+    SAHUR,
     /** Nothing to say: only widgets and wallpaper change. */
     TICK,
 }
@@ -60,6 +63,11 @@ object Planner {
                     val at = timeline.reminderEnd(window, settings.yatsiEnd) - settings.remindMinutes * MINUTE
                     if (at > window.start) add(Alarm(AlarmType.REMIND, at, date, namaz.name, wakes = true))
                 }
+            }
+
+            if (settings.sahurMinutes > 0 && Ramazan.isIn(date)) {
+                val at = day[Vakit.IMSAK] - settings.sahurMinutes * MINUTE
+                add(Alarm(AlarmType.SAHUR, at, date, "SAHUR", wakes = true))
             }
 
             // When the wallpaper moves to the next part of the day, and when the date changes.

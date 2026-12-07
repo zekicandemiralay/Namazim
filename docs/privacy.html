@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Namazım — Gizlilik Politikası</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; }
+  h1 { font-size: 1.6rem; line-height: 1.25; margin-bottom: 4px; }
+  h2 { font-size: 1.15rem; margin-top: 32px; }
+  h3 { font-size: 1rem; margin: 20px 0 4px; }
+  .date { margin-top: 0; opacity: .7; }
+  ul { padding-left: 20px; }
+  li { margin: 4px 0; }
+  dl { margin: 4px 0; }
+  dt { font-weight: 600; float: left; clear: left; width: 8.5em; }
+  dd { margin: 0 0 2px 8.5em; }
+  @media (max-width: 480px) { dt { float: none; width: auto; } dd { margin-left: 0; margin-bottom: 8px; } }
+</style>
+</head>
+<body>
+
+<h1>Namazım Gizlilik Politikası</h1>
+<p class="date">Son güncelleme: 7 Aralık 2026</p>
+
+<p>Bu sayfa, Android için <strong>Namazım</strong> namaz vakti uygulamasının hangi bilgilere eriştiğini, bunların
+nerede kaldığını ve hangilerinin telefonunuzdan dışarı çıktığını anlatır.</p>
+
+<h2>Kısaca</h2>
+<ul>
+  <li>Hesap, reklam ve kullanım takibi (analitik) yoktur.</li>
+  <li>Namazım'ın kendi sunucusu yoktur. Geliştiriciye hiçbir veriniz gönderilmez.</li>
+  <li>Hava durumu, yakındaki camiler ve yer adı gibi özellikler için <strong>konum bilginiz aşağıda sayılan dış
+    hizmetlere gönderilir</strong>. En yakın caminin ana ekranda gösterilebilmesi için bu, ana ekran açıldığında
+    kendiliğinden de olur.</li>
+  <li>Verileriniz satılmaz; reklam ya da profil çıkarma için kullanılmaz.</li>
+</ul>
+
+<h2>Telefonunuzda saklananlar</h2>
+<ul>
+  <li>Seçtiğiniz yer (adı ve koordinatları) ve ayarlarınız</li>
+  <li>Namaz takip kayıtlarınız, kaza namazı sayılarınız ve zikir sayılarınız</li>
+  <li>Son indirilen hava tahmini</li>
+  <li>Bildirim, widget ve duvar kağıdının çalışması için gereken küçük kayıtlar</li>
+</ul>
+<p>Bunlar uygulamanın telefondaki kendi alanında durur. Telefonunuzda Android yedeklemesi açıksa, uygulama verileri
+de yedeğinize (örneğin Google hesabınızdaki yedeğe) girebilir. Bu yedek Android'in ve yedekleme hizmetinizin
+kurallarına bağlıdır.</p>
+
+<h2>Konum</h2>
+<p>Konum izni vermek zorunda değilsiniz: yeri listeden ya da arayarak kendiniz seçebilirsiniz. İzin verirseniz
+konumunuz yalnızca uygulama açıkken okunur; arka planda konum okunmaz. Namaz vakitleri ve kıble telefonunuzda
+hesaplanır.</p>
+
+<h2>Telefonunuzdan dışarı çıkanlar</h2>
+
+<h3>Hava durumu ve hava kalitesi</h3>
+<dl>
+  <dt>Kime</dt><dd>Open-Meteo</dd>
+  <dt>Ne gider</dt><dd>Seçili yerin koordinatları, yaklaşık 1 km hassasiyete yuvarlanarak</dd>
+  <dt>Ne zaman</dt><dd>Uygulamayı kullanırken ve kapalıyken de belli aralıklarla (widget ve duvar kağıdı güncel
+    kalsın diye)</dd>
+</dl>
+
+<h3>Şehir arama</h3>
+<dl>
+  <dt>Kime</dt><dd>Open-Meteo</dd>
+  <dt>Ne gider</dt><dd>Arama kutusuna yazdığınız metin</dd>
+  <dt>Ne zaman</dt><dd>Siz arama yaptığınızda</dd>
+</dl>
+
+<h3>Yakındaki camiler</h3>
+<dl>
+  <dt>Kime</dt><dd>OpenStreetMap verisini sunan Overpass sunucuları: overpass-api.de; yanıt vermezse
+    overpass.openstreetmap.fr ve overpass.kumi.systems</dd>
+  <dt>Ne gider</dt><dd>Telefonun bulunduğu yerin koordinatları, <strong>yuvarlanmadan</strong>. Konum okunamıyorsa
+    seçili yerin koordinatları</dd>
+  <dt>Ne zaman</dt><dd><strong>Ana ekran açıldığında</strong> (en yakın cami kartı için) ve cami listesini
+    açtığınızda</dd>
+</dl>
+
+<h3>Yer adını bulma</h3>
+<dl>
+  <dt>Kime</dt><dd>Android'in adres servisi (hizmeti telefonunuz sağlar; çoğu telefonda Google)</dd>
+  <dt>Ne gider</dt><dd>Konumunuzun koordinatları</dd>
+  <dt>Ne zaman</dt><dd>Konumunuzu kullanmayı seçtiğinizde ve cami listesini açtığınızda. Yer olarak telefonun
+    konumunu seçtiyseniz uygulamayı her açtığınızda</dd>
+</dl>
+
+<h3>Sizin dokunduğunuz düğmeler</h3>
+<p>“Yol tarifi” ve haritada arama düğmeleri Google Haritalar'ı ya da seçtiğiniz harita uygulamasını caminin veya
+aramanın yapılacağı yerin koordinatlarıyla açar. “Ara” düğmesi telefon uygulamasını caminin numarasıyla açar.
+“Paylaş” düğmesi seçtiğiniz metni seçtiğiniz uygulamaya verir. Kaynak bağlantıları tarayıcınızda açılır. Bu
+uygulamalarda ve sitelerde onların gizlilik kuralları geçerlidir.</p>
+
+<h3>Bu hizmetler neyi görür?</h3>
+<p>İstekler şifreli bağlantıyla (HTTPS) gönderilir. Namazım'ın Open-Meteo ve Overpass'a yaptığı isteklere adınız,
+hesabınız ya da cihaz kimliğiniz eklenmez. Yine de her internet sunucusu gibi bu hizmetler IP adresinizi görür ve
+istekleri kendi kurallarına göre kayda geçirebilir:</p>
+<ul>
+  <li><a href="https://open-meteo.com/en/terms">Open-Meteo: koşullar ve gizlilik</a></li>
+  <li><a href="https://overpass-api.de/">overpass-api.de</a>,
+    <a href="https://overpass.openstreetmap.fr/">overpass.openstreetmap.fr</a>,
+    <a href="https://overpass.kumi.systems/">overpass.kumi.systems</a></li>
+  <li><a href="https://policies.google.com/privacy">Google Gizlilik Politikası</a></li>
+</ul>
+
+<h2>İzinler ne için?</h2>
+<ul>
+  <li><strong>Konum (yaklaşık ve tam):</strong> vakitler, hava durumu, kıble ve yakındaki camiler</li>
+  <li><strong>İnternet ve ağ durumu:</strong> hava durumu, şehir arama ve cami arama</li>
+  <li><strong>Bildirim:</strong> vakit bildirimleri ve hatırlatmalar</li>
+  <li><strong>Tam zamanlı alarm:</strong> bildirimlerin dakikasında gelmesi</li>
+  <li><strong>Açılışta çalışma:</strong> telefon yeniden başlayınca bildirimlerin yeniden kurulması</li>
+  <li><strong>Titreşim:</strong> zikirmatik ve bildirimler</li>
+  <li><strong>Duvar kağıdı ayarlama:</strong> seçtiğiniz resmi duvar kağıdı yapma</li>
+  <li><strong>Uyanık tutma ve ön plan hizmeti:</strong> Android'in arka plan güncelleme kitaplığı (WorkManager)
+    ekler</li>
+</ul>
+
+<h2>Saklama ve silme</h2>
+<p>Telefonunuzdaki veriler siz silene kadar durur. Hepsini silmek için uygulamayı kaldırın ya da Android ayarlarında
+<em>Uygulamalar → Namazım → Depolama → Verileri temizle</em> yolunu izleyin. Yedeğe girmiş kopyaları yedekleme
+hizmetinizin ayarlarından silebilirsiniz. Geliştiricide size ait veri bulunmadığı için silinmesi istenecek bir kayıt
+yoktur. Dış hizmetlerin tuttuğu kayıtlar onların kurallarına bağlıdır.</p>
+
+<h2>Değişiklikler</h2>
+<p>Uygulamanın veriyle ilgili davranışı değişirse bu sayfa güncellenir ve üstteki tarih değişir.</p>
+
+<h2>İletişim</h2>
+<p>Soru ve istekleriniz için:
+<a href="https://github.com/zekicandemiralay/Namazim/issues">github.com/zekicandemiralay/Namazim/issues</a>.
+Orada yazdıklarınız herkese açıktır; kişisel bilgilerinizi yazmayın.</p>
+
+</body>
+</html>

@@ -2,8 +2,10 @@ package com.namazim.app
 
 import com.namazim.app.core.Namaz
 import com.namazim.app.core.PrayerCalc
+import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
+import com.namazim.app.core.VakitEvent
 import com.namazim.app.data.Content
 import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.Occasion
@@ -102,12 +104,68 @@ class PlannerTest {
     }
 
     @Test
+    fun sahurIsRemindedOnlyInRamazanAndOnlyWhenAsked() {
+        val ramazan = LocalDate.of(2027, 2, 10)
+        val now = at(0, 30, ramazan)
+        assertFalse(plan(now = now).any { it.type == AlarmType.SAHUR })
+
+        val on = Settings(sahurMinutes = 45)
+        val sahur = plan(on, now).filter { it.type == AlarmType.SAHUR }
+        assertEquals(listOf(ramazan, ramazan.plusDays(1)), sahur.map { it.date })
+        assertEquals(timeline().day(ramazan)[Vakit.IMSAK] - 45 * 60_000L, sahur.first().at)
+        assertTrue(sahur.all { it.wakes })
+        // December is not Ramazan.
+        assertFalse(plan(on).any { it.type == AlarmType.SAHUR })
+    }
+
+    @Test
     fun aReligiousDayGetsOneNotificationAtTen() {
         val alarms = plan(now = at(0, 30, LocalDate.of(2026, 12, 9)))
         val holy = alarms.filter { it.type == AlarmType.HOLY }
         // Üç ayların başlangıcı and Regaib both fall on 10 December 2026.
         assertEquals(setOf("Üç Ayların Başlangıcı", "Regaib Kandili"), holy.map { it.name }.toSet())
         assertTrue(holy.all { it.at == at(10, 0, LocalDate.of(2026, 12, 10)) })
+    }
+}
+
+class RamazanTest {
+    // Ramazan 1448: 8 February to 8 March 2027.
+    private val first = LocalDate.of(2027, 2, 8)
+    private val last = LocalDate.of(2027, 3, 8)
+
+    private fun fast(date: LocalDate, hour: Int) = Ramazan.fastAt(timeline(), at(hour, 0, date))
+
+    @Test
+    fun theCountdownRunsToImsakAtNightAndToIftarByDay() {
+        val times = timeline().day(first)
+        val night = fast(first, 3)!!
+        assertFalse(night.fasting)
+        assertEquals(times[Vakit.IMSAK], night.target)
+        val noon = fast(first, 12)!!
+        assertTrue(noon.fasting)
+        assertEquals(times[Vakit.AKSAM], noon.target)
+        assertEquals(1, noon.day)
+    }
+
+    @Test
+    fun afterIftarTheNextDaysFastComes() {
+        // The evening before the month: the first sahur is ahead. At noon that day, nothing yet.
+        assertEquals(1, fast(first.minusDays(1), 22)!!.day)
+        assertNull(fast(first.minusDays(1), 12))
+        val evening = fast(first, 22)!!
+        assertEquals(2, evening.day)
+        assertEquals(timeline().day(first.plusDays(1))[Vakit.IMSAK], evening.target)
+        // After the last iftar it is over.
+        assertEquals(29, fast(last, 12)!!.day)
+        assertNull(fast(last, 22))
+        assertNull(fast(last.plusDays(1), 3))
+    }
+
+    @Test
+    fun inRamazanTheCountdownToAksamIsCalledIftar() {
+        assertEquals("İftara", Format.toward(VakitEvent(first, Vakit.AKSAM, 0)))
+        assertEquals("Akşam'a", Format.toward(VakitEvent(DAY, Vakit.AKSAM, 0)))
+        assertEquals("İmsak'a", Format.toward(VakitEvent(first, Vakit.IMSAK, 0)))
     }
 }
 

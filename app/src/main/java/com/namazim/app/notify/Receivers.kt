@@ -48,6 +48,8 @@ class AlarmReceiver : BroadcastReceiver() {
                 }
                 AlarmType.REMIND -> enumOrNull<Namaz>(alarm.name)?.let { Notifier.reminder(app, alarm.date, it) }
                 AlarmType.HOLY -> if (late < 12 * 3_600_000L) Notifier.holy(app, alarm.name, alarm.date)
+                // Says nothing once imsak has passed.
+                AlarmType.SAHUR -> Notifier.sahur(app, alarm.date)
                 AlarmType.TICK -> Unit
             }
             Scheduler.schedule(app)

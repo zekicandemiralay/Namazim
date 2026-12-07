@@ -1,5 +1,8 @@
 package com.namazim.app.ui
 
+import com.namazim.app.core.Ramazan
+import com.namazim.app.core.Vakit
+import com.namazim.app.core.VakitEvent
 import com.namazim.app.data.Locations.TURKISH
 import java.time.Instant
 import java.time.LocalDate
@@ -51,6 +54,10 @@ object Format {
         "Yatsı" -> "Yatsı'ya"
         else -> name
     }
+
+    /** What a countdown to [event] runs toward: in Ramazan, Akşam is the iftar. */
+    fun toward(event: VakitEvent): String =
+        if (event.vakit == Vakit.AKSAM && Ramazan.isIn(event.date)) "İftara" else toward(event.vakit.title)
 
     fun degrees(value: Double): String = "${Math.round(value)}°"
 }
