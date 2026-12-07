@@ -25,7 +25,7 @@ object Wallpapers {
         val now = System.currentTimeMillis()
         val timeline = app.timeline(settings)
         val forecast = app.weather.cached(settings.place)
-        val scene = Scene.of(Scene.slotAt(now, timeline), forecast?.codeAt(now))
+        val scene = Scene.of(Scene.slotAt(now, timeline), forecast, now)
         val overlay = if (settings.wallpaperOverlay) Overlays.build(timeline, forecast, now) else null
         return Current(scene, Content.backdrop(context, settings.backdrop), overlay)
     }
@@ -78,7 +78,7 @@ object Wallpapers {
         val (width, height) = screenSize(context)
         val scene = current.scene
         val key = listOf(
-            current.backdrop.id, scene.slot, scene.sky, scene.storm, scene.cloud, scene.intensity,
+            current.backdrop.id, scene,
             settings.wallpaperEffects, which, width, height, current.overlay, settings.overlayPosition,
         ).joinToString("|")
         if (!force && key == prefs.getString("key", null)) return true
@@ -87,7 +87,7 @@ object Wallpapers {
             val image = loadBackdrop(context, current.backdrop, width, height) ?: error("picture missing")
             val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(bitmap)
-            SceneRenderer(scene, settings.wallpaperEffects).draw(canvas, image, width, height, time = 1.3f)
+            SceneRenderer(scene, settings.wallpaperEffects).draw(canvas, image, width, height, time = STILL_TIME)
             current.overlay?.let {
                 val panel = OverlayPainter.render(it, width, height, settings.overlayPosition)
                 canvas.drawBitmap(panel.bitmap, panel.x, panel.y, null)

@@ -92,15 +92,10 @@ fun WallpaperScreen(onBack: () -> Unit) {
     // What the wallpaper shows now, and what the person is trying out instead.
     val current = remember(settings, forecast, now / 60_000) { Wallpapers.current(context, settings) }
     var trySlot by rememberSaveable { mutableStateOf<TimeSlot?>(null) }
-    var tryCode by rememberSaveable { mutableStateOf<Int?>(null) }
-    val trying = trySlot != null || tryCode != null
-    val scene = if (!trying) {
-        current.scene
-    } else {
-        val slot = trySlot ?: current.scene.slot
-        val code = tryCode
-        remember(slot, code, current.scene) { if (code != null) Scene.of(slot, code) else current.scene.copy(slot = slot) }
-    }
+    var tryWeather by rememberSaveable { mutableStateOf<Int?>(null) }
+    val trying = trySlot != null || tryWeather != null
+    val slot = trySlot ?: current.scene.slot
+    val scene = tryWeather?.let { Scene.of(slot, Scene.SAMPLES[it]) } ?: current.scene.at(slot)
 
     val live = remember(now) { isLive(context) }
     val stopped = remember(settings.wallpaperMode, now) { Wallpapers.stoppedByUser(context) }
@@ -155,9 +150,8 @@ fun WallpaperScreen(onBack: () -> Unit) {
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Scene.SAMPLE_CODES.forEach { code ->
-                val label = Scene.of(TimeSlot.GUNDUZ, code).weatherTitle
-                FilterChip(tryCode == code, { tryCode = if (tryCode == code) null else code }, { Text(label) })
+            Scene.SAMPLES.forEachIndexed { i, sample ->
+                FilterChip(tryWeather == i, { tryWeather = if (tryWeather == i) null else i }, { Text(sample.label) })
             }
         }
 
@@ -239,7 +233,7 @@ fun WallpaperScreen(onBack: () -> Unit) {
             SwitchLine(
                 "Hava efektleri",
                 settings.wallpaperEffects,
-                "Yağmur, kar, yıldız parıltısı ve hareket",
+                "Yağmur, kar, dolu, rüzgâr, yıldız parıltısı ve hareket",
             ) { on ->
                 app.settings.update { it.copy(wallpaperEffects = on) }
                 if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")

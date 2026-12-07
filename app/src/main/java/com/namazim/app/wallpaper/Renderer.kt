@@ -10,6 +10,7 @@ import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.PointF
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
 import android.graphics.RadialGradient
@@ -17,6 +18,7 @@ import android.graphics.RectF
 import android.graphics.Shader
 import com.namazim.app.weather.Sky
 import kotlin.math.abs
+import kotlin.math.cos
 import kotlin.math.floor
 import kotlin.math.max
 import kotlin.math.min
@@ -34,17 +36,17 @@ private fun palette(scene: Scene): Palette {
     val night = scene.slot == TimeSlot.GECE
     val low = scene.slot == TimeSlot.SEHER || scene.slot == TimeSlot.AKSAM
     return when {
-        scene.storm && night -> p(0xFF05070C, 0xFF0D121C, 0xFF171E2B, 0xFF232A38, 0xFF080A10)
-        scene.storm -> p(0xFF1F2631, 0xFF37404D, 0xFF626C78, 0xFF566171, 0xFF181D27)
+        scene.storm && night -> p(0xFF05070C, 0xFF0D121C, 0xFF171E2B, 0xFF2A3241, 0xFF080A10)
+        scene.storm -> p(0xFF1B222D, 0xFF343D4A, 0xFF626C78, 0xFF5D6878, 0xFF141923)
         scene.sky == Sky.YAGMUR -> when {
-            night -> p(0xFF080C14, 0xFF121925, 0xFF212A39, 0xFF2D3647, 0xFF0C1018)
-            low -> p(0xFF323749, 0xFF55566A, 0xFF8E7F86, 0xFF807D8C, 0xFF2F3140)
-            else -> p(0xFF46525F, 0xFF66727F, 0xFF9AA4AE, 0xFF909BA7, 0xFF404A57)
+            night -> p(0xFF080C14, 0xFF121925, 0xFF212A39, 0xFF333D4F, 0xFF090D14)
+            low -> p(0xFF343A4C, 0xFF55576B, 0xFF8C7F88, 0xFF85828F, 0xFF272A39)
+            else -> p(0xFF4A5663, 0xFF687481, 0xFF9AA4AE, 0xFF98A3AE, 0xFF35404D)
         }
         scene.sky == Sky.KAR -> when {
-            night -> p(0xFF1A2135, 0xFF2D3651, 0xFF505B78, 0xFF5C6684, 0xFF222A42)
+            night -> p(0xFF1A2135, 0xFF2D3651, 0xFF505B78, 0xFF626C8A, 0xFF222A42)
             low -> p(0xFF5E6585, 0xFF928CA4, 0xFFD3C0C3, 0xFFDACED4, 0xFF6A6884)
-            else -> p(0xFF93A3B8, 0xFFB5C0CD, 0xFFE2E7ED, 0xFFF1F3F6, 0xFF96A3B6)
+            else -> p(0xFF93A3B8, 0xFFB5C0CD, 0xFFE2E7ED, 0xFFF1F3F6, 0xFF8F9CAF)
         }
         scene.sky == Sky.SIS -> when {
             night -> p(0xFF1E242D, 0xFF2E353F, 0xFF454C56, 0xFF4A525C, 0xFF232932)
@@ -52,16 +54,16 @@ private fun palette(scene: Scene): Palette {
             else -> p(0xFFABB4BD, 0xFFC1C8CE, 0xFFD7DBDF, 0xFFE4E7EA, 0xFFA5AEB8)
         }
         scene.sky == Sky.BULUTLU -> when (scene.slot) {
-            TimeSlot.SEHER -> p(0xFF4A4E6B, 0xFF7C7690, 0xFFC9A9A0, 0xFFC9B6B8, 0xFF54526C)
-            TimeSlot.GUNDUZ -> p(0xFF76889E, 0xFF9AA9BA, 0xFFCDD4DC, 0xFFE2E6EB, 0xFF6E7C8F)
-            TimeSlot.AKSAM -> p(0xFF43425F, 0xFF7A5F73, 0xFFCC9276, 0xFFC99D93, 0xFF4C4059)
-            TimeSlot.GECE -> p(0xFF0D121F, 0xFF1A2233, 0xFF2D3649, 0xFF3B4458, 0xFF151B28)
+            TimeSlot.SEHER -> p(0xFF55597A, 0xFF82809C, 0xFFC9ABA4, 0xFFC7B7BC, 0xFF53526C)
+            TimeSlot.GUNDUZ -> p(0xFF8395AA, 0xFFA2B0C0, 0xFFCBD3DB, 0xFFD9DEE4, 0xFF6F7D90)
+            TimeSlot.AKSAM -> p(0xFF4B4A68, 0xFF7C6578, 0xFFC4937E, 0xFFBE9A96, 0xFF47405A)
+            TimeSlot.GECE -> p(0xFF111727, 0xFF1E273A, 0xFF30394D, 0xFF3F495E, 0xFF121825)
         }
         else -> when (scene.slot) {
-            TimeSlot.SEHER -> p(0xFF1D2B5A, 0xFF6A6A9F, 0xFFF4B692, 0xFFF6C8BA, 0xFF756294)
-            TimeSlot.GUNDUZ -> p(0xFF1C63BA, 0xFF4F9BE0, 0xFFC3E1F6, 0xFFFFFFFF, 0xFFB4C6D9)
-            TimeSlot.AKSAM -> p(0xFF262D68, 0xFF99527A, 0xFFFFAC5A, 0xFFFFC096, 0xFF8A486B)
-            TimeSlot.GECE -> p(0xFF040A1D, 0xFF0B1939, 0xFF223459, 0xFF3A4A70, 0xFF101930)
+            TimeSlot.SEHER -> p(0xFF1D2B5A, 0xFF6A6A9F, 0xFFF7B48C, 0xFFFFD2C2, 0xFF85689A)
+            TimeSlot.GUNDUZ -> p(0xFF0650BE, 0xFF2587EA, 0xFFA6D8FA, 0xFFFFFFFF, 0xFF9FB4CE)
+            TimeSlot.AKSAM -> p(0xFF252B6A, 0xFFA04E78, 0xFFFFAA4E, 0xFFFFC49A, 0xFF84446C)
+            TimeSlot.GECE -> p(0xFF020722, 0xFF08153F, 0xFF1D3162, 0xFF43557E, 0xFF182444)
         }
     }
 }
@@ -85,11 +87,15 @@ private fun grade(scene: Scene): ColorMatrix {
     }
     when {
         scene.storm -> weather(0.5f, 0.50f, 0.55f, 0.66f)
-        scene.sky == Sky.YAGMUR -> weather(0.6f, 0.66f, 0.72f, 0.81f)
+        scene.fall == Fall.DRIZZLE -> weather(0.66f, 0.74f, 0.79f, 0.86f, if (night) 4f else 10f)
+        scene.sky == Sky.YAGMUR -> weather(0.58f, 0.64f, 0.70f, 0.80f)
         scene.sky == Sky.KAR -> weather(0.45f, 0.95f, 0.99f, 1.07f, if (night) 8f else 24f)
         scene.sky == Sky.SIS -> weather(0.55f, 0.77f, 0.79f, 0.83f, if (night) 16f else 42f)
-        scene.sky == Sky.BULUTLU -> weather(0.72f, 0.84f, 0.87f, 0.92f)
-        scene.cloud > 0.4f -> weather(0.95f, 0.96f, 0.96f, 0.98f)
+        scene.sky == Sky.BULUTLU -> weather(0.68f, 0.82f, 0.85f, 0.90f)
+        scene.hot -> weather(1.08f, 1.10f, 1.02f, 0.88f, 8f)
+        scene.cloud > 0.3f -> weather(0.96f, 0.96f, 0.96f, 0.98f)
+        // Sunshine.
+        scene.slot == TimeSlot.GUNDUZ -> weather(1.14f, 1.06f, 1.04f, 1.00f, 4f)
     }
     return tone(saturation, red, green, blue, lift)
 }
@@ -112,19 +118,40 @@ private fun tone(saturation: Float, red: Float, green: Float, blue: Float, lift:
 private fun alpha(color: Int, alpha: Float): Int =
     Color.argb((alpha.coerceIn(0f, 1f) * 255).roundToInt(), Color.red(color), Color.green(color), Color.blue(color))
 
+private fun mix(a: Int, b: Int, share: Float): Int {
+    fun channel(from: Int, to: Int) = (from + (to - from) * share).roundToInt()
+    return Color.rgb(channel(Color.red(a), Color.red(b)), channel(Color.green(a), Color.green(b)), channel(Color.blue(a), Color.blue(b)))
+}
+
 /** Soft noise that repeats seamlessly: the stuff clouds are cut from (its alpha channel). */
 private object CloudTexture {
-    const val WIDTH = 512
-    const val HEIGHT = 256
+    const val WIDTH = 1024
+    const val HEIGHT = 512
 
-    val bitmap: Bitmap by lazy {
+    /** How many heaps of the coarsest size fit across and down the texture. */
+    private const val ACROSS = 7
+    private const val DOWN = 4
+
+    private class Noise(val bitmap: Bitmap, val histogram: IntArray)
+
+    private val noise: Noise by lazy {
         val random = Random(1453)
         val values = FloatArray(WIDTH * HEIGHT)
         var amplitude = 0.55f
-        var cellsX = 4
-        var cellsY = 4
+        var cellsX = ACROSS
+        var cellsY = DOWN
+        val left = IntArray(WIDTH)
+        val right = IntArray(WIDTH)
+        val across = FloatArray(WIDTH)
         repeat(5) {
             val lattice = FloatArray(cellsX * cellsY) { random.nextFloat() }
+            for (x in 0 until WIDTH) {
+                val gx = x * cellsX.toFloat() / WIDTH
+                val x0 = gx.toInt()
+                across[x] = (gx - x0).let { t -> t * t * (3 - 2 * t) }
+                left[x] = x0 % cellsX
+                right[x] = (x0 + 1) % cellsX
+            }
             for (y in 0 until HEIGHT) {
                 val gy = y * cellsY.toFloat() / HEIGHT
                 val y0 = gy.toInt()
@@ -132,11 +159,9 @@ private object CloudTexture {
                 val row0 = (y0 % cellsY) * cellsX
                 val row1 = ((y0 + 1) % cellsY) * cellsX
                 for (x in 0 until WIDTH) {
-                    val gx = x * cellsX.toFloat() / WIDTH
-                    val x0 = gx.toInt()
-                    val tx = (gx - x0).let { t -> t * t * (3 - 2 * t) }
-                    val a = x0 % cellsX
-                    val b = (x0 + 1) % cellsX
+                    val tx = across[x]
+                    val a = left[x]
+                    val b = right[x]
                     val top = lattice[row0 + a] + (lattice[row0 + b] - lattice[row0 + a]) * tx
                     val bottom = lattice[row1 + a] + (lattice[row1 + b] - lattice[row1 + a]) * tx
                     values[y * WIDTH + x] += (top + (bottom - top) * ty) * amplitude
@@ -149,10 +174,26 @@ private object CloudTexture {
         var low = Float.MAX_VALUE
         var high = -Float.MAX_VALUE
         for (v in values) { low = min(low, v); high = max(high, v) }
+        val histogram = IntArray(256)
         val pixels = IntArray(values.size) { i ->
-            (((values[i] - low) / (high - low) * 255).toInt() shl 24) or 0x00FFFFFF
+            val level = ((values[i] - low) / (high - low) * 255).toInt()
+            histogram[level]++
+            (level shl 24) or 0x00FFFFFF
         }
-        Bitmap.createBitmap(pixels, WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        Noise(Bitmap.createBitmap(pixels, WIDTH, HEIGHT, Bitmap.Config.ARGB_8888), histogram)
+    }
+
+    val bitmap: Bitmap get() = noise.bitmap
+
+    /** The level above which the given [share] of the noise lies. */
+    fun level(share: Float): Int {
+        var left = (share.coerceIn(0f, 1f) * WIDTH * HEIGHT).toInt()
+        var level = 255
+        while (level > 0 && left > 0) {
+            left -= noise.histogram[level]
+            level--
+        }
+        return level
     }
 }
 
@@ -168,32 +209,75 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     private companion object {
         /** Where the cloud layers end, as a multiple of the horizon height. */
         const val CLOUDS_END = 1.1f
+
+        /** From this much cover on, the sky is one closed deck of cloud. */
+        const val OVERCAST = 0.85f
+        const val TURN = 6.2831855f
     }
 
     private class Particle(val x: Float, val y: Float, val speed: Float, val size: Float, val phase: Float)
 
     private val random = Random(7)
     private fun particles(count: Int) = List(count) {
-        Particle(random.nextFloat(), random.nextFloat(), 0.7f + random.nextFloat() * 0.6f, random.nextFloat(), random.nextFloat() * 6.28f)
+        Particle(random.nextFloat(), random.nextFloat(), 0.7f + random.nextFloat() * 0.6f, random.nextFloat(), random.nextFloat() * TURN)
     }
 
-    private val wet = scene.sky == Sky.YAGMUR
-    private val snowy = scene.sky == Sky.KAR
+    private val fall = scene.fall
+    private val wet = fall == Fall.DRIZZLE || fall == Fall.RAIN || fall == Fall.SLEET || fall == Fall.HAIL
     private val night = scene.slot == TimeSlot.GECE
-    private val rainDrops = particles(if (effects && wet) (150 + 280 * scene.intensity).roundToInt() else 0)
-    private val flakes = particles(if (effects && snowy) (150 + 260 * scene.intensity).roundToInt() else 0)
-    private val ripples = particles(if (effects && wet) 46 else 0)
-    private val stars = particles(if (night && scene.cloud < 0.7f) 170 else 0)
+    private val foggy = scene.sky == Sky.SIS
+    private val overcast = !foggy && scene.cloud >= OVERCAST
+
+    /** Sun or moon can be made out: an open or half open sky. */
+    private val fair = !foggy && !overcast
+
+    /** A sky with at most a few small clouds. */
+    private val clear = fair && scene.cloud < 0.3f
+    private val breezy = scene.windy && fall == Fall.NONE
+
+    private fun count(base: Int, extra: Int) = if (effects) (base + extra * scene.intensity).roundToInt() else 0
+
+    private val drops = particles(
+        when (fall) {
+            Fall.DRIZZLE -> count(380, 340)
+            Fall.RAIN -> count(210, 340)
+            Fall.SLEET -> count(100, 130)
+            Fall.HAIL -> count(180, 0)
+            else -> 0
+        },
+    )
+    private val pellets = particles(
+        when (fall) {
+            Fall.SLEET -> count(130, 170)
+            Fall.HAIL -> count(50, 90)
+            else -> 0
+        },
+    )
+    private val flakes = particles(
+        when (fall) {
+            Fall.SNOW -> count(240, 400)
+            Fall.GRAINS -> count(420, 0)
+            else -> 0
+        },
+    )
+    private val ripples = particles(if (effects && wet) (if (fall == Fall.DRIZZLE) 22 else 46) else 0)
+    private val stars = particles(if (night && !overcast) 360 else 0)
+    private val gusts = particles(if (effects && breezy) 11 else 0)
+    private val leaves = particles(if (effects && breezy) 28 else 0)
+    private val glints = particles(if (effects && clear && !night) 60 else 0)
 
     private val colors = palette(scene)
     private val fx = Paint(Paint.ANTI_ALIAS_FLAG)
     private val filtered = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    private val shape = Path()
+    private val brighten = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) }
+    private val thinOut = Paint(Paint.ANTI_ALIAS_FLAG).apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_OUT) }
 
-    /** True when rain or snow is falling, so an animated wallpaper should draw smoothly. */
-    val falling: Boolean = effects && (wet || snowy || scene.storm)
+    /** True when something falls or blows, so an animated wallpaper should draw smoothly. */
+    val falling: Boolean = effects && (fall != Fall.NONE || scene.storm || scene.windy)
 
-    /** True when anything at all moves slowly: clouds, stars, fog, shimmer. */
-    val animated: Boolean = effects && (falling || scene.cloud > 0f || stars.isNotEmpty() || scene.sky == Sky.SIS || night)
+    /** True when anything at all moves slowly: clouds, stars, sun rays, fog, shimmer. */
+    val animated: Boolean = effects && (falling || scene.cloud > 0f || foggy || night || scene.slot == TimeSlot.GUNDUZ)
 
     private class Prepared(
         val image: BackdropImage,
@@ -203,6 +287,20 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
         val coverHeight: Float,
         /** The building and ground, lit, with a hole where the sky is. */
         val land: Bitmap,
+    )
+
+    /** Where the picture stands on the area being painted, in the picture's own coordinates. */
+    private class View(
+        /** The picture's size, scaled to cover the area. */
+        val w: Float,
+        val h: Float,
+        /** The visible part. */
+        val left: Float,
+        val top: Float,
+        val width: Float,
+        val height: Float,
+        /** Sun or moon. */
+        val light: PointF,
     )
 
     private var prepared: Prepared? = null
@@ -235,15 +333,43 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
             } else {
                 (height - ready.coverHeight) / 2f
             }
+            val view = View(
+                ready.coverWidth, ready.coverHeight, -left, -top, width.toFloat(), height.toFloat(),
+                lightAt(backdrop, ready.coverWidth, ready.coverHeight, -left, -top, width.toFloat(), height.toFloat()),
+            )
             canvas.save()
             canvas.translate(left, top)
-            sky(canvas, backdrop, ready.coverWidth, ready.coverHeight, time)
+            sky(canvas, backdrop, view, time)
             canvas.drawBitmap(ready.land, 0f, 0f, filtered)
-            water(canvas, backdrop, ready.coverWidth, ready.coverHeight, time)
+            water(canvas, backdrop, view, time)
+            sunlight(canvas, view)
             canvas.restore()
         }
         drawWeather(canvas, width, height, time)
         if (readable) readable(canvas, width, height)
+    }
+
+    /** The sun or moon as the picture places it, but never off the screen. */
+    private fun lightAt(
+        backdrop: Backdrop,
+        w: Float,
+        h: Float,
+        left: Float,
+        top: Float,
+        width: Float,
+        height: Float,
+    ): PointF {
+        val low = backdrop.horizon * h * 0.72f
+        val x: Float
+        val y: Float
+        when (scene.slot) {
+            TimeSlot.GECE -> { x = backdrop.moonX * w; y = backdrop.moonY * h }
+            TimeSlot.GUNDUZ -> { x = backdrop.sunX * w; y = backdrop.sunY * h }
+            // A low sun: left in the morning, right in the evening.
+            TimeSlot.SEHER -> { x = left; y = low }
+            TimeSlot.AKSAM -> { x = left + width; y = low }
+        }
+        return PointF(x.coerceIn(left + width * 0.17f, left + width * 0.83f), max(y, top + height * 0.10f))
     }
 
     // ---------------------------------------------------------------- prepared once
@@ -273,7 +399,7 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     }
 
     private fun floodLevel(): Float = when {
-        night -> if (scene.sky == Sky.SIS) 0.8f else 1f
+        night -> if (foggy) 0.8f else 1f
         scene.slot == TimeSlot.AKSAM -> 0.28f
         scene.slot == TimeSlot.SEHER -> 0.22f
         scene.storm -> 0.2f
@@ -346,6 +472,8 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     }
 
     private fun glow(canvas: Canvas, paint: Paint, cx: Float, cy: Float, rx: Float, ry: Float, color: Int, strength: Float) {
+        paint.style = Paint.Style.FILL
+        paint.color = Color.BLACK
         paint.shader = RadialGradient(
             0f, 0f, 1f,
             intArrayOf(alpha(color, strength), alpha(color, strength * 0.55f), alpha(color, 0f)),
@@ -402,23 +530,76 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
         canvas.restore()
     }
 
-    // ---------------------------------------------------------------- every frame
+    // ---------------------------------------------------------------- every frame: the sky
 
     private var skyPaint: Pair<Float, Paint>? = null
-    private val cloudPaints = Array(2) { Paint(Paint.FILTER_BITMAP_FLAG) }
-    private val cloudShaders by lazy {
-        Array(2) { BitmapShader(CloudTexture.bitmap, Shader.TileMode.REPEAT, Shader.TileMode.MIRROR) }
-    }
-    private val matrix = Matrix()
     private var fadePaint: Pair<Float, Paint>? = null
+    private val matrix = Matrix()
+
+    /**
+     * One layer of cloud cut from the noise. [cover] of it becomes cloud, with edges [soft] levels wide.
+     * [stretch] and [tall] size the noise (picture widths, horizon heights); [speed] is in widths a second.
+     */
+    private class CloudLayer(
+        val color: Int,
+        val cover: Float,
+        val soft: Float,
+        val stretch: Float,
+        val tall: Float,
+        val speed: Float,
+        val shift: Float,
+        val raise: Float,
+    )
+
+    private val cloudLayers: List<CloudLayer> = when {
+        foggy -> listOf(CloudLayer(colors.cloud, 0.45f, 130f, 4.0f, 0.9f, 0.003f, 0f, 0f))
+        scene.cloud <= 0f -> emptyList()
+        !overcast -> listOfNotNull(
+            // Thin high streaks, then heaps over their own shaded undersides: the same noise twice, a little apart.
+            if (scene.cloud >= 0.3f) {
+                CloudLayer(mix(colors.middle, colors.cloud, 0.5f), scene.cloud * 0.55f, 130f, 5.0f, 0.3f, 0.003f, 0.55f, 0.05f)
+            } else {
+                null
+            },
+            CloudLayer(colors.cloudShade, scene.cloud, 52f, 1.6f, 0.62f, 0.007f, 0.12f, -0.012f),
+            CloudLayer(colors.cloud, scene.cloud * 0.84f, 64f, 1.6f, 0.62f, 0.007f, 0.12f, 0.006f),
+        )
+        else -> listOfNotNull(
+            // A closed deck: heavy dark bellies and paler breaks, nothing of the blue behind.
+            CloudLayer(colors.cloudShade, 0.66f, 74f, 3.8f, 1.05f, 0.004f, 0f, 0f),
+            CloudLayer(colors.cloud, 0.36f, 70f, 2.6f, 0.62f, 0.007f, 0.37f, 0.1f),
+            CloudLayer(colors.cloudShade, 0.26f, 60f, 2.1f, 0.5f, 0.010f, 0.18f, -0.05f),
+            if (wet || scene.storm) {
+                CloudLayer(mix(colors.cloudShade, Color.BLACK, 0.18f), 0.22f, 44f, 1.9f, 0.38f, 0.016f, 0.71f, -0.16f)
+            } else {
+                null
+            },
+        )
+    }
+
+    private val cloudDrawing: List<Pair<Paint, BitmapShader>> by lazy {
+        cloudLayers.map { layer ->
+            val gain = 255f / layer.soft
+            val paint = Paint(Paint.FILTER_BITMAP_FLAG)
+            paint.colorFilter = ColorMatrixColorFilter(
+                floatArrayOf(
+                    0f, 0f, 0f, 0f, Color.red(layer.color).toFloat(),
+                    0f, 0f, 0f, 0f, Color.green(layer.color).toFloat(),
+                    0f, 0f, 0f, 0f, Color.blue(layer.color).toFloat(),
+                    0f, 0f, 0f, gain, -gain * CloudTexture.level(layer.cover),
+                ),
+            )
+            paint to BitmapShader(CloudTexture.bitmap, Shader.TileMode.REPEAT, Shader.TileMode.MIRROR)
+        }
+    }
 
     private fun fade(horizon: Float): Paint = fadePaint?.takeIf { it.first == horizon }?.second ?: Paint().apply {
-        shader = LinearGradient(0f, horizon * 0.6f, 0f, horizon * CLOUDS_END, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        shader = LinearGradient(0f, horizon * 0.62f, 0f, horizon * CLOUDS_END, Color.BLACK, Color.TRANSPARENT, Shader.TileMode.CLAMP)
         xfermode = PorterDuffXfermode(PorterDuff.Mode.DST_IN)
     }.also { fadePaint = horizon to it }
 
-    private fun sky(canvas: Canvas, backdrop: Backdrop, w: Float, h: Float, time: Float) {
-        val horizon = backdrop.horizon * h
+    private fun sky(canvas: Canvas, backdrop: Backdrop, view: View, time: Float) {
+        val horizon = backdrop.horizon * view.h
         val gradient = skyPaint?.takeIf { it.first == horizon }?.second ?: Paint().apply {
             shader = LinearGradient(
                 0f, 0f, 0f, horizon,
@@ -426,139 +607,294 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
             )
         }.also { skyPaint = horizon to it }
         // Down to the bottom: gaps between leaves and columns may sit below the horizon.
-        canvas.drawRect(0f, 0f, w, h, gradient)
+        canvas.drawRect(0f, 0f, view.w, view.h, gradient)
 
-        if (stars.isNotEmpty()) stars(canvas, w, horizon, time)
-        sunOrMoon(canvas, backdrop, w, h)
-        if (scene.cloud > 0f) {
-            val layers = canvas.saveLayer(0f, 0f, w, horizon * CLOUDS_END, null)
-            clouds(canvas, 0, w, horizon, time, speed = 0.0045f, stretch = 2.1f, raise = 0.0f)
-            clouds(canvas, 1, w, horizon, time, speed = 0.0095f, stretch = 1.25f, raise = 0.12f)
-            // Fade out towards the land, so that no edge shows where the clouds stop.
-            canvas.drawRect(0f, horizon * 0.6f, w, horizon * CLOUDS_END, fade(horizon))
-            canvas.restoreToCount(layers)
+        if (stars.isNotEmpty()) {
+            if (clear) milkyWay(canvas, view, horizon)
+            stars(canvas, view, horizon, time)
         }
-        if (scene.storm && effects) bolt(canvas, w, horizon, time)
+        sunOrMoon(canvas, view, time)
+        if (cloudLayers.isNotEmpty()) clouds(canvas, view, horizon, time)
+        if (fair && !clear) {
+            // Behind half the sky the sun or moon still shines through.
+            val color = if (night) Color.rgb(200, 215, 255) else Color.rgb(255, 240, 200)
+            glow(canvas, fx, view.light.x, view.light.y, view.width * 0.2f, view.width * 0.2f, color, if (night) 0.16f else 0.34f)
+            fx.shader = null
+        }
+        if (overcast && (wet || scene.storm)) lowering(canvas, view, horizon)
+        if (scene.storm && effects) bolt(canvas, view, horizon, time)
     }
 
-    /** One layer of clouds; the second is smaller, lighter and faster, which gives depth. */
-    private fun clouds(canvas: Canvas, layer: Int, w: Float, horizon: Float, time: Float, speed: Float, stretch: Float, raise: Float) {
-        val shader = cloudShaders[layer]
-        val scaleX = w * stretch / CloudTexture.WIDTH
-        val scaleY = horizon * (if (layer == 0) 1.0f else 0.62f) / CloudTexture.HEIGHT
-        matrix.setScale(scaleX, scaleY)
-        val drift = (time * speed * w + layer * 217f) % (CloudTexture.WIDTH * scaleX)
-        matrix.postTranslate(drift, -raise * horizon)
-        shader.setLocalMatrix(matrix)
-
-        // How much of the noise becomes cloud: more cover, lower threshold.
-        val threshold = (0.68f - 0.50f * scene.cloud + layer * 0.06f) * 255f
-        val gain = if (scene.cloud > 0.8f) 2.6f else 3.4f
-        val color = if (layer == 0) colors.cloudShade else colors.cloud
-        val opacity = when {
-            scene.sky == Sky.SIS -> 0.5f
-            night && scene.cloud < 0.7f -> 0.6f
-            else -> if (layer == 0) 0.92f else 0.78f
+    private fun clouds(canvas: Canvas, view: View, horizon: Float, time: Float) {
+        // The fade below reaches a little past the clouds, or their last row of pixels shows as a line.
+        val below = horizon * CLOUDS_END + 3f
+        val layers = canvas.saveLayer(0f, 0f, view.w, below, null)
+        cloudLayers.forEachIndexed { i, layer ->
+            val (paint, shader) = cloudDrawing[i]
+            val scaleX = view.width * layer.stretch / CloudTexture.WIDTH
+            val scaleY = horizon * layer.tall / CloudTexture.HEIGHT
+            val period = CloudTexture.WIDTH * scaleX
+            matrix.setScale(scaleX, scaleY)
+            val drift = (time * layer.speed * (1f + 4f * scene.wind) * view.width + layer.shift * period) % period
+            matrix.postTranslate(drift, -layer.raise * horizon)
+            shader.setLocalMatrix(matrix)
+            paint.shader = shader
+            canvas.drawRect(0f, 0f, view.w, horizon * CLOUDS_END, paint)
         }
-        val paint = cloudPaints[layer]
-        paint.shader = shader
-        paint.colorFilter = ColorMatrixColorFilter(
-            floatArrayOf(
-                0f, 0f, 0f, 0f, Color.red(color).toFloat(),
-                0f, 0f, 0f, 0f, Color.green(color).toFloat(),
-                0f, 0f, 0f, 0f, Color.blue(color).toFloat(),
-                0f, 0f, 0f, gain * opacity, -threshold * gain * opacity,
-            ),
+        // Thinner around the sun or moon, so that it is seen behind half a sky of cloud.
+        if (fair && !clear) {
+            glow(canvas, thinOut, view.light.x, view.light.y, view.width * 0.2f, view.width * 0.2f, Color.BLACK, 0.92f)
+        }
+        // Fade out towards the land, so that no edge shows where the clouds stop.
+        canvas.drawRect(0f, horizon * 0.62f, view.w, below, fade(horizon))
+        canvas.restoreToCount(layers)
+    }
+
+    /** A rain sky hangs low: darkest overhead. */
+    private fun lowering(canvas: Canvas, view: View, horizon: Float) {
+        val paint = plain()
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, horizon * 0.62f,
+            alpha(colors.cloudShade, 0.5f), alpha(colors.cloudShade, 0f), Shader.TileMode.CLAMP,
         )
-        canvas.drawRect(0f, 0f, w, horizon * CLOUDS_END, paint)
+        canvas.drawRect(0f, 0f, view.w, horizon * 0.62f, paint)
+        paint.shader = null
     }
 
-    private fun stars(canvas: Canvas, w: Float, horizon: Float, time: Float) {
-        val unit = w / 1080f
-        fx.shader = null
-        fx.style = Paint.Style.FILL
-        val visible = 1f - scene.cloud
-        for (p in stars) {
-            val twinkle = if (effects) 0.65f + 0.35f * sin(time * (0.7f + p.speed) + p.phase) else 0.85f
-            val fade = 1f - p.y * p.y * 0.8f
-            fx.color = alpha(Color.rgb(255, 250, 235), twinkle * fade * visible * (0.35f + 0.65f * p.size))
-            canvas.drawCircle(p.x * w, p.y * horizon * 0.9f, (0.9f + 2.1f * p.size * p.size) * unit, fx)
-        }
+    /** The shared paint, cleared of whatever the last user left on it. */
+    private fun plain(): Paint = fx.apply {
+        shader = null
+        style = Paint.Style.FILL
+        color = Color.BLACK
+        strokeCap = Paint.Cap.ROUND
     }
 
-    private fun sunOrMoon(canvas: Canvas, backdrop: Backdrop, w: Float, h: Float) {
-        val clearness = when (scene.sky) {
-            Sky.ACIK -> 1f - scene.cloud * 0.5f
-            Sky.BULUTLU -> 0.22f
-            Sky.SIS -> 0.3f
-            else -> 0f
+    /** A faint band across a clear night, thick with tiny stars. */
+    private fun milkyWay(canvas: Canvas, view: View, horizon: Float) {
+        val unit = view.width / 1080f
+        val paint = plain()
+        val middle = view.left + view.width * 0.45f
+        canvas.save()
+        canvas.rotate(-38f, middle, horizon * 0.3f)
+        for (i in -3..3) {
+            val x = middle + view.width * i * 0.2f
+            val y = horizon * 0.3f + sin(i * 2.3f) * view.width * 0.03f
+            glow(canvas, paint, x, y, view.width * 0.24f, view.width * 0.13f, Color.rgb(150, 165, 235), 0.045f)
         }
-        if (clearness <= 0f) return
-        val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+        paint.shader = null
+        val dust = Random(99)
+        repeat(420) {
+            val x = middle + (dust.nextFloat() - 0.5f) * view.width * 1.5f
+            // Densest along the middle of the band.
+            val y = horizon * 0.3f + (dust.nextFloat() - dust.nextFloat()) * view.width * 0.17f
+            paint.color = alpha(Color.rgb(220, 228, 255), 0.18f + 0.34f * dust.nextFloat())
+            canvas.drawCircle(x, y, (0.7f + 0.9f * dust.nextFloat()) * unit, paint)
+        }
+        canvas.restore()
+    }
+
+    private fun stars(canvas: Canvas, view: View, horizon: Float, time: Float) {
+        val unit = view.width / 1080f
+        val paint = plain()
+        for ((i, p) in stars.withIndex()) {
+            val twinkle = if (effects) 0.68f + 0.32f * sin(time * (0.7f + p.speed) + p.phase) else 0.88f
+            val low = 1f - p.y * p.y * 0.75f
+            val x = view.left + p.x * view.width
+            val y = p.y * horizon * 0.92f
+            val radius = (1.1f + 3.1f * p.size * p.size * p.size) * unit
+            val color = if (i % 9 == 0) Color.rgb(200, 218, 255) else Color.rgb(255, 250, 235)
+            paint.color = alpha(color, twinkle * low * (0.45f + 0.55f * p.size))
+            canvas.drawCircle(x, y, radius, paint)
+            // The brightest ones sparkle.
+            if (p.size > 0.95f) {
+                paint.strokeWidth = 1.2f * unit
+                paint.color = alpha(color, 0.5f * twinkle * low)
+                canvas.drawLine(x - radius * 4, y, x + radius * 4, y, paint)
+                canvas.drawLine(x, y - radius * 4, x, y + radius * 4, paint)
+            }
+        }
+        if (effects && clear) shootingStar(canvas, view, horizon, time)
+    }
+
+    private fun shootingStar(canvas: Canvas, view: View, horizon: Float, time: Float) {
+        val cycle = time % 11f
+        if (cycle > 0.8f) return
+        val seed = Random(floor(time / 11f).toInt() + 5)
+        val progress = cycle / 0.8f
+        val x = view.left + view.width * (0.2f + 0.5f * seed.nextFloat()) + view.width * 0.28f * progress
+        val y = horizon * (0.08f + 0.25f * seed.nextFloat()) + view.width * 0.13f * progress
+        val paint = plain()
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = view.width / 420f
+        val tail = view.width * 0.11f
+        paint.shader = LinearGradient(
+            x - tail, y - tail * 0.46f, x, y,
+            Color.TRANSPARENT, alpha(Color.WHITE, 0.9f * (1f - progress * 0.5f)), Shader.TileMode.CLAMP,
+        )
+        canvas.drawLine(x - tail, y - tail * 0.46f, x, y, paint)
+        paint.shader = null
+    }
+
+    /** How much of the sun or moon gets through. */
+    private val shine: Float = when {
+        foggy -> 0.35f
+        clear -> 1f
+        fair -> 0.92f
+        scene.sky == Sky.BULUTLU -> 0.16f
+        else -> 0f
+    }
+
+    private fun sunOrMoon(canvas: Canvas, view: View, time: Float) {
+        if (shine <= 0f) return
         when (scene.slot) {
-            TimeSlot.GECE -> {
-                val x = backdrop.moonX * w
-                val y = backdrop.moonY * h
-                val r = w * 0.036f
-                glow(canvas, paint, x, y, r * 6f, r * 6f, Color.rgb(170, 195, 255), 0.30f * clearness)
-                paint.shader = null
-                paint.color = alpha(Color.rgb(252, 247, 224), clearness)
-                val crescent = Path().apply { addCircle(x, y, r, Path.Direction.CW) }
-                crescent.op(Path().apply { addCircle(x - r * 0.55f, y - r * 0.25f, r * 0.92f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
-                canvas.drawPath(crescent, paint)
-            }
-            TimeSlot.GUNDUZ -> {
-                val x = backdrop.sunX * w
-                val y = backdrop.sunY * h
-                glow(canvas, paint, x, y, w * 0.34f, w * 0.34f, Color.rgb(255, 246, 214), 0.75f * clearness)
-                glow(canvas, paint, x, y, w * 0.06f, w * 0.06f, Color.WHITE, clearness)
-            }
-            else -> {
-                // A low sun just above the land: left in the morning, right in the evening.
-                val x = w * if (scene.slot == TimeSlot.SEHER) 0.12f else 0.88f
-                val y = backdrop.horizon * h * 0.86f
-                val warm = if (scene.slot == TimeSlot.SEHER) Color.rgb(255, 205, 170) else Color.rgb(255, 170, 80)
-                glow(canvas, paint, x, y, w * 0.75f, w * 0.42f, warm, 0.80f * clearness)
-                glow(canvas, paint, x, y, w * 0.09f, w * 0.09f, Color.rgb(255, 236, 200), 0.95f * clearness)
-            }
+            TimeSlot.GECE -> moon(canvas, view)
+            TimeSlot.GUNDUZ -> sun(canvas, view, time)
+            else -> lowSun(canvas, view)
         }
+        fx.shader = null
     }
 
-    /** Shimmer on the water, and rings where rain drops land. */
-    private fun water(canvas: Canvas, backdrop: Backdrop, w: Float, h: Float, time: Float) {
+    private fun moon(canvas: Canvas, view: View) {
+        val x = view.light.x
+        val y = view.light.y
+        val r = view.width * 0.062f
+        val paint = plain()
+        glow(canvas, paint, x, y, r * 7f, r * 7f, Color.rgb(160, 190, 255), 0.36f * shine)
+        if (!fair) return
+        glow(canvas, paint, x, y, r * 2.1f, r * 2.1f, Color.rgb(220, 232, 255), 0.42f * shine)
+        paint.shader = null
+        // The unlit part of the disk is faintly there.
+        paint.color = alpha(Color.rgb(160, 178, 220), 0.20f * shine)
+        canvas.drawCircle(x, y, r, paint)
+        paint.color = alpha(Color.rgb(255, 250, 228), shine)
+        val crescent = Path().apply { addCircle(x, y, r, Path.Direction.CW) }
+        crescent.op(Path().apply { addCircle(x - r * 0.52f, y - r * 0.24f, r * 0.90f, Path.Direction.CW) }, Path.Op.DIFFERENCE)
+        canvas.drawPath(crescent, paint)
+    }
+
+    private fun sun(canvas: Canvas, view: View, time: Float) {
+        val x = view.light.x
+        val y = view.light.y
+        val unit = view.width
+        val paint = plain()
+        val warm = if (scene.hot) Color.rgb(255, 205, 105) else Color.rgb(255, 236, 170)
+        glow(canvas, paint, x, y, unit * 0.78f, unit * 0.78f, warm, (if (scene.hot) 0.85f else 0.62f) * shine)
+        if (!fair) return
+        if (clear) rays(canvas, x, y, unit * if (scene.hot) 0.52f else 0.44f, time)
+        glow(canvas, paint, x, y, unit * 0.19f, unit * 0.19f, Color.rgb(255, 246, 200), shine)
+        disk(canvas, x, y, unit * if (scene.hot) 0.082f else 0.07f, Color.rgb(255, 253, 225), Color.rgb(255, 218, 84))
+    }
+
+    private fun disk(canvas: Canvas, x: Float, y: Float, radius: Float, centre: Int, rim: Int) {
+        val paint = plain()
+        paint.color = alpha(Color.BLACK, shine)
+        paint.shader = RadialGradient(
+            x, y, radius, intArrayOf(centre, mix(centre, rim, 0.35f), rim),
+            floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawCircle(x, y, radius, paint)
+        paint.shader = null
+        paint.color = Color.BLACK
+    }
+
+    /** Long and short soft beams in turn, rotating very slowly. */
+    private fun rays(canvas: Canvas, x: Float, y: Float, reach: Float, time: Float) {
+        val paint = plain()
+        val count = 12
+        val turn = (if (effects) time * 0.03f else 0f) + 0.2f
+        for ((first, length) in listOf(0 to reach, 1 to reach * 0.68f)) {
+            // Each length fades out by its own tip, so that none ends in a hard edge.
+            paint.shader = RadialGradient(
+                x, y, length,
+                intArrayOf(Color.argb(66, 255, 244, 190), Color.argb(34, 255, 236, 170), Color.argb(0, 255, 236, 170)),
+                floatArrayOf(0.2f, 0.55f, 1f), Shader.TileMode.CLAMP,
+            )
+            // Wide and faint under narrow and brighter: soft sides.
+            for (half in floatArrayOf(0.13f, 0.085f, 0.045f, 0.018f)) {
+                shape.rewind()
+                for (i in first until count step 2) {
+                    val angle = i * TURN / count + turn
+                    shape.moveTo(x, y)
+                    shape.lineTo(x + cos(angle - half) * length, y + sin(angle - half) * length)
+                    shape.lineTo(x + cos(angle + half) * length, y + sin(angle + half) * length)
+                    shape.close()
+                }
+                canvas.drawPath(shape, paint)
+            }
+        }
+        paint.shader = null
+    }
+
+    private fun lowSun(canvas: Canvas, view: View) {
+        val x = view.light.x
+        val y = view.light.y
+        val unit = view.width
+        val paint = plain()
+        val warm = if (scene.slot == TimeSlot.SEHER) Color.rgb(255, 196, 160) else Color.rgb(255, 150, 60)
+        glow(canvas, paint, x, y, unit * 0.95f, unit * 0.55f, warm, 0.85f * shine)
+        if (!fair) return
+        glow(canvas, paint, x, y, unit * 0.22f, unit * 0.22f, Color.rgb(255, 222, 165), 0.95f * shine)
+        disk(canvas, x, y, unit * 0.075f, Color.rgb(255, 248, 215), Color.rgb(255, 196, 96))
+    }
+
+    /** On a clear day the light spills over the whole picture. */
+    private fun sunlight(canvas: Canvas, view: View) {
+        if (!clear || night) return
+        val color = if (scene.slot == TimeSlot.GUNDUZ) Color.rgb(255, 230, 165) else Color.rgb(255, 160, 80)
+        val reach = view.width * 1.05f
+        glow(canvas, brighten, view.light.x, view.light.y, reach, reach, color, 0.22f)
+    }
+
+    // ---------------------------------------------------------------- every frame: water and lightning
+
+    /** Shimmer on the water, glitter under the sun, and rings where rain drops land. */
+    private fun water(canvas: Canvas, backdrop: Backdrop, view: View, time: Float) {
         if (!effects) return
+        val w = view.w
+        val h = view.h
         val path = waterPath(backdrop, w, h) ?: return
         val top = backdrop.water.minOf { it.second } * h
         canvas.save()
         canvas.clipPath(path)
-        fx.shader = null
+        val paint = plain()
+        paint.style = Paint.Style.STROKE
         if (night) {
-            fx.style = Paint.Style.STROKE
-            fx.strokeCap = Paint.Cap.ROUND
-            fx.strokeWidth = w / 520f
+            paint.strokeWidth = w / 520f
             val sources = backdrop.floods.filter { it.y * h < top }
             sources.forEachIndexed { s, light ->
                 for (i in 0 until 14) {
                     val y = top + (h - top) * (i + 0.5f) / 15f
                     val sway = sin(time * 1.3f + i * 2.1f + s) * w * 0.012f
                     val half = w * light.w * (0.25f + 0.2f * sin(time * 0.9f + i * 1.7f + s * 3f))
-                    fx.color = alpha(Color.rgb(255, 196, 110), 0.20f * (1f - i / 16f) * (0.5f + 0.5f * sin(time * 2f + i + s * 2)))
-                    canvas.drawLine(light.x * w + sway - half, y, light.x * w + sway + half, y, fx)
+                    paint.color = alpha(Color.rgb(255, 196, 110), 0.20f * (1f - i / 16f) * (0.5f + 0.5f * sin(time * 2f + i + s * 2)))
+                    canvas.drawLine(light.x * w + sway - half, y, light.x * w + sway + half, y, paint)
                 }
             }
         }
+        if (glints.isNotEmpty()) {
+            paint.strokeWidth = view.width / 330f
+            val color = if (scene.slot == TimeSlot.GUNDUZ) Color.rgb(255, 250, 220) else Color.rgb(255, 186, 100)
+            for (p in glints) {
+                val twinkle = sin(time * 2.2f * p.speed + p.phase)
+                if (twinkle <= 0f) continue
+                val x = view.light.x + (p.x - 0.5f) * view.width * (0.15f + 0.55f * p.y)
+                val y = top + (h - top) * p.y * 0.85f
+                val half = view.width * (0.001f + 0.006f * p.size)
+                paint.color = alpha(color, 0.7f * twinkle)
+                canvas.drawLine(x - half, y, x + half, y, paint)
+            }
+        }
         if (ripples.isNotEmpty()) {
-            fx.style = Paint.Style.STROKE
-            fx.strokeWidth = w / 700f
+            paint.strokeWidth = w / 700f
             for (p in ripples) {
                 val life = (time * (0.7f + 0.5f * p.speed) + p.phase) % 1f
                 val y = top + (h - top) * p.y
                 val radius = w * (0.006f + 0.03f * life) * (0.5f + p.y)
-                fx.color = alpha(Color.rgb(215, 232, 250), 0.45f * (1f - life))
-                canvas.drawOval(p.x * w - radius, y - radius * 0.28f, p.x * w + radius, y + radius * 0.28f, fx)
+                paint.color = alpha(Color.rgb(215, 232, 250), 0.45f * (1f - life))
+                canvas.drawOval(p.x * w - radius, y - radius * 0.28f, p.x * w + radius, y + radius * 0.28f, paint)
             }
         }
-        fx.style = Paint.Style.FILL
+        paint.style = Paint.Style.FILL
         canvas.restore()
     }
 
@@ -568,112 +904,239 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
         return if (cycle < 0.09f || cycle in 0.17f..0.24f) cycle else null
     }
 
-    /** The bolt is drawn with the sky, so it strikes behind the building. */
-    private fun bolt(canvas: Canvas, w: Float, horizon: Float, time: Float) {
-        if (flash(time) == null) return
-        fx.shader = null
-        fx.style = Paint.Style.FILL
-        fx.color = Color.argb(90, 205, 218, 255)
-        canvas.drawRect(0f, 0f, w, horizon * 1.4f, fx)
+    /** The bolt is drawn with the sky, so it strikes behind the building. A still picture always has one. */
+    private fun bolt(canvas: Canvas, view: View, horizon: Float, time: Float) {
+        if (flash(time % 7f) == null && time != STILL_TIME) return
+        val paint = plain()
+        paint.color = Color.argb(38, 205, 218, 255)
+        canvas.drawRect(0f, 0f, view.w, horizon * 1.4f, paint)
         val seed = Random(floor(time / 7f).toInt() + 11)
-        var x = w * (0.15f + 0.7f * seed.nextFloat())
+        var x = view.left + view.width * (0.2f + 0.6f * seed.nextFloat())
         var y = 0f
         val path = Path().apply { moveTo(x, y) }
+        var step = 0
+        val branch = Path()
         while (y < horizon * 0.85f) {
-            x += (seed.nextFloat() - 0.5f) * w * 0.11f
+            x += (seed.nextFloat() - 0.5f) * view.width * 0.16f
             y += horizon * (0.05f + 0.07f * seed.nextFloat())
             path.lineTo(x, y)
+            if (++step == 4) {
+                var bx = x
+                var by = y
+                branch.moveTo(bx, by)
+                repeat(3) {
+                    bx += view.width * (0.03f + 0.05f * seed.nextFloat())
+                    by += horizon * (0.03f + 0.05f * seed.nextFloat())
+                    branch.lineTo(bx, by)
+                }
+            }
         }
-        fx.style = Paint.Style.STROKE
-        fx.strokeWidth = w / 130f
-        fx.color = Color.argb(80, 190, 205, 255)
-        canvas.drawPath(path, fx)
-        fx.strokeWidth = w / 420f
-        fx.color = Color.rgb(245, 248, 255)
-        canvas.drawPath(path, fx)
-        fx.style = Paint.Style.FILL
+        paint.style = Paint.Style.STROKE
+        paint.strokeWidth = view.width / 55f
+        paint.color = Color.argb(60, 190, 205, 255)
+        canvas.drawPath(path, paint)
+        paint.strokeWidth = view.width / 500f
+        paint.color = Color.argb(210, 225, 235, 255)
+        canvas.drawPath(branch, paint)
+        paint.strokeWidth = view.width / 210f
+        paint.color = Color.rgb(245, 248, 255)
+        canvas.drawPath(path, paint)
+        paint.style = Paint.Style.FILL
     }
 
-    /** Only what is in the air: rain, snow, fog and the light of a flash. */
+    // ---------------------------------------------------------------- every frame: what is in the air
+
+    /** Only what is in the air: rain, snow, hail, wind, heat, fog and the light of a flash. */
     fun drawWeather(canvas: Canvas, width: Int, height: Int, time: Float) {
-        if (scene.sky == Sky.SIS) fog(canvas, width, height, time)
+        if (foggy) fog(canvas, width, height, time)
+        if (scene.hot) heat(canvas, width, height, time)
         if (!effects) return
-        if (wet) rain(canvas, width, height, time)
-        if (snowy) snow(canvas, width, height, time)
+        if (fall == Fall.RAIN || fall == Fall.SLEET || fall == Fall.HAIL) veil(canvas, width, height, 0.18f * scene.intensity + 0.07f)
+        if (fall == Fall.DRIZZLE) veil(canvas, width, height, 0.22f)
+        if (drops.isNotEmpty()) rain(canvas, width, height, time)
+        if (pellets.isNotEmpty()) pellets(canvas, width, height, time)
+        if (flakes.isNotEmpty()) snow(canvas, width, height, time)
+        if (breezy) wind(canvas, width, height, time)
         if (scene.storm && flash(time) != null) {
-            fx.shader = null
-            fx.style = Paint.Style.FILL
-            fx.color = Color.argb(55, 215, 228, 255)
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fx)
+            val paint = plain()
+            paint.color = Color.argb(55, 215, 228, 255)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         }
     }
+
+    /** A grey haze in the distance. */
+    private fun veil(canvas: Canvas, width: Int, height: Int, strength: Float) {
+        val paint = plain()
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(Color.TRANSPARENT, alpha(colors.low, strength), Color.TRANSPARENT),
+            floatArrayOf(0.2f, 0.62f, 0.95f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+
+    private fun wrap(value: Float, size: Float): Float = ((value % size) + size) % size
 
     private fun rain(canvas: Canvas, width: Int, height: Int, time: Float) {
         val unit = width / 1080f
-        // A grey veil in the distance.
-        fx.style = Paint.Style.FILL
-        fx.shader = LinearGradient(
-            0f, 0f, 0f, height.toFloat(),
-            intArrayOf(Color.TRANSPARENT, alpha(colors.low, 0.18f * scene.intensity + 0.06f), Color.TRANSPARENT),
-            floatArrayOf(0.2f, 0.62f, 0.95f), Shader.TileMode.CLAMP,
-        )
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), fx)
-        fx.shader = null
-        fx.style = Paint.Style.STROKE
-        fx.strokeCap = Paint.Cap.ROUND
-        for (p in rainDrops) {
-            val speed = height * 1.15f * p.speed
+        val fine = fall == Fall.DRIZZLE
+        val slant = 0.11f + 0.5f * scene.wind
+        val paint = plain()
+        paint.style = Paint.Style.STROKE
+        for (p in drops) {
+            val speed = height * (if (fine) 0.5f else 1.15f) * p.speed
             val y = (p.y * height + time * speed) % (height * 1.1f) - height * 0.05f
-            val x = ((p.x * width * 1.2f - y * 0.12f) % width + width) % width
-            val length = (22f + 52f * p.size) * unit
-            fx.strokeWidth = (1.1f + 1.9f * p.size) * unit
-            fx.color = Color.argb((50 + 105 * p.size).roundToInt(), 208, 224, 246)
-            canvas.drawLine(x, y, x - length * 0.12f, y + length, fx)
+            val x = wrap(p.x * width * 1.2f - y * slant, width.toFloat())
+            val length = (if (fine) 9f + 15f * p.size else 28f + 62f * p.size) * unit
+            paint.strokeWidth = (if (fine) 1.0f + 1.0f * p.size else 1.4f + 2.2f * p.size) * unit
+            val strength = if (fine) 75 + 85 * p.size else 70 + 115 * p.size
+            paint.color = Color.argb(strength.roundToInt(), 214, 230, 250)
+            canvas.drawLine(x, y, x - length * slant, y + length, paint)
         }
-        fx.style = Paint.Style.FILL
+        paint.style = Paint.Style.FILL
+    }
+
+    /** Ice: small pellets with freezing rain, big hailstones that bounce in a storm. */
+    private fun pellets(canvas: Canvas, width: Int, height: Int, time: Float) {
+        val unit = width / 1080f
+        val hail = fall == Fall.HAIL
+        val slant = 0.09f + 0.45f * scene.wind
+        val paint = plain()
+        for (p in pellets) {
+            val speed = height * (if (hail) 1.05f else 0.6f) * p.speed
+            val y = (p.y * height + time * speed) % (height * 1.1f) - height * 0.05f
+            val x = wrap(p.x * width * 1.2f - y * slant, width.toFloat())
+            val radius = (if (hail) 5f + 6.5f * p.size else 2.4f + 2.8f * p.size) * unit
+            if (hail) {
+                paint.strokeWidth = radius * 1.1f
+                paint.color = Color.argb(55, 230, 240, 255)
+                canvas.drawLine(x + radius * 6 * slant, y - radius * 6, x, y, paint)
+            }
+            paint.color = Color.argb(225, 232, 242, 255)
+            canvas.drawCircle(x, y, radius, paint)
+            paint.color = Color.WHITE
+            canvas.drawCircle(x - radius * 0.3f, y - radius * 0.3f, radius * 0.42f, paint)
+        }
+        if (!hail) return
+        // Stones jumping up where they land.
+        for (p in pellets) {
+            if (p.size < 0.45f) continue
+            val life = (time * 1.7f * p.speed + p.phase) % 1f
+            val ground = height * (0.84f + 0.15f * p.y)
+            val x = p.x * width + (p.size - 0.72f) * 170f * unit * life
+            val y = ground - sin(life * 3.14159f) * (30f + 60f * p.size) * unit
+            paint.color = Color.argb((215 * (1f - life * 0.5f)).roundToInt(), 238, 245, 255)
+            canvas.drawCircle(x, y, (3f + 4f * p.size) * unit, paint)
+        }
     }
 
     private fun snow(canvas: Canvas, width: Int, height: Int, time: Float) {
         val unit = width / 1080f
-        fx.shader = null
-        fx.style = Paint.Style.FILL
+        val grains = fall == Fall.GRAINS
+        val push = scene.wind * width * 0.4f
+        val paint = plain()
         for (p in flakes) {
             // Big flakes are near: they fall faster and look softer.
-            val speed = height * (0.04f + 0.07f * p.size) * p.speed
+            val speed = height * (if (grains) 0.15f else 0.04f + 0.07f * p.size) * p.speed
             val y = (p.y * height + time * speed) % (height * 1.05f) - height * 0.025f
-            val x = p.x * width + sin(time * 0.8f + p.phase) * (14f + 30f * p.size) * unit
-            val radius = (1.8f + 8f * p.size * p.size * p.size) * unit
-            if (p.size > 0.8f) {
-                fx.color = Color.argb(60, 255, 255, 255)
-                canvas.drawCircle(x, y, radius * 1.8f, fx)
+            val x = wrap(p.x * width + sin(time * 0.8f + p.phase) * (14f + 30f * p.size) * unit + time * push * p.speed, width.toFloat())
+            val radius = (if (grains) 1.6f + 1.9f * p.size else 1.8f + 8f * p.size * p.size * p.size) * unit
+            if (!grains && p.size > 0.8f) {
+                paint.color = Color.argb(60, 255, 255, 255)
+                canvas.drawCircle(x, y, radius * 1.8f, paint)
             }
-            fx.color = Color.argb((130 + 110 * p.size).roundToInt(), 255, 255, 255)
-            canvas.drawCircle(x, y, radius, fx)
+            paint.color = Color.argb((130 + 110 * p.size).roundToInt(), 255, 255, 255)
+            canvas.drawCircle(x, y, radius, paint)
         }
+        if (!scene.windy) return
+        // Driven snow skimming along.
+        paint.style = Paint.Style.STROKE
+        for ((i, p) in flakes.withIndex()) {
+            if (i % 5 != 0) continue
+            val x = wrap(p.x * width + time * width * (0.5f + 0.4f * p.speed), width * 1.3f) - width * 0.15f
+            val y = height * (0.55f + 0.45f * p.y) + sin(time * 1.5f + p.phase) * 18f * unit
+            paint.strokeWidth = (1.5f + 2f * p.size) * unit
+            paint.color = Color.argb((45 + 70 * p.size).roundToInt(), 255, 255, 255)
+            canvas.drawLine(x, y, x + (40f + 90f * p.size) * unit, y - 7f * unit, paint)
+        }
+        paint.style = Paint.Style.FILL
+    }
+
+    /** Wind in a dry sky: streaks of moving air and leaves carried along. */
+    private fun wind(canvas: Canvas, width: Int, height: Int, time: Float) {
+        val unit = width / 1080f
+        val paint = plain()
+        paint.style = Paint.Style.STROKE
+        for (p in gusts) {
+            val t = (time * (0.14f + 0.1f * p.speed) + p.x) % 1f
+            val x = t * width * 1.6f - width * 0.4f
+            val y = height * (0.06f + 0.82f * p.y)
+            val length = width * (0.2f + 0.22f * p.size)
+            shape.rewind()
+            shape.moveTo(x, y)
+            shape.cubicTo(x + length * 0.35f, y - 22f * unit, x + length * 0.7f, y + 16f * unit, x + length, y - 8f * unit)
+            // A curl at the end.
+            shape.cubicTo(x + length + 42f * unit, y - 22f * unit, x + length + 20f * unit, y - 58f * unit, x + length - 6f * unit, y - 40f * unit)
+            paint.strokeWidth = (3.5f + 3.5f * p.size) * unit
+            paint.color = Color.argb(if (night) 80 else 155, 255, 255, 255)
+            canvas.drawPath(shape, paint)
+        }
+        paint.style = Paint.Style.FILL
+        for ((i, p) in leaves.withIndex()) {
+            val t = (time * (0.09f + 0.08f * p.speed) + p.x) % 1f
+            val x = t * width * 1.2f - width * 0.1f
+            val y = height * (0.2f + 0.74f * p.y) + sin(time * 1.7f + p.phase) * 46f * unit
+            val size = (17f + 22f * p.size) * unit
+            val base = if (i % 3 == 0) Color.rgb(196, 138, 46) else if (i % 3 == 1) Color.rgb(134, 142, 60) else Color.rgb(168, 94, 40)
+            paint.color = if (night) mix(base, Color.BLACK, 0.55f) else base
+            shape.rewind()
+            shape.moveTo(-size, 0f)
+            shape.quadTo(0f, -size * 0.75f, size, 0f)
+            shape.quadTo(0f, size * 0.75f, -size, 0f)
+            canvas.save()
+            canvas.translate(x, y)
+            canvas.rotate((time * 150f * p.speed + p.phase * 57f) % 360f)
+            canvas.drawPath(shape, paint)
+            canvas.restore()
+        }
+    }
+
+    /** The air of a scorching day: a warm haze that breathes. */
+    private fun heat(canvas: Canvas, width: Int, height: Int, time: Float) {
+        val breath = if (effects) 0.85f + 0.15f * sin(time * 1.1f) else 1f
+        val paint = plain()
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(Color.argb(26, 255, 190, 90), Color.argb((78 * breath).roundToInt(), 255, 180, 90), Color.argb(34, 255, 150, 70)),
+            floatArrayOf(0f, 0.6f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
     }
 
     private fun fog(canvas: Canvas, width: Int, height: Int, time: Float) {
         val w = width.toFloat()
         val h = height.toFloat()
         val mist = if (night) Color.rgb(96, 108, 124) else Color.rgb(218, 224, 231)
-        fx.style = Paint.Style.FILL
-        fx.shader = LinearGradient(
+        val paint = plain()
+        paint.shader = LinearGradient(
             0f, 0f, 0f, h,
-            intArrayOf(alpha(mist, 0.10f), alpha(mist, 0.27f), alpha(mist, 0.42f), alpha(mist, 0.16f)),
+            intArrayOf(alpha(mist, 0.14f), alpha(mist, 0.32f), alpha(mist, 0.48f), alpha(mist, 0.18f)),
             floatArrayOf(0f, 0.42f, 0.72f, 1f), Shader.TileMode.CLAMP,
         )
-        canvas.drawRect(0f, 0f, w, h, fx)
+        canvas.drawRect(0f, 0f, w, h, paint)
         for (i in 0 until 4) {
             val cy = h * (0.40f + 0.16f * i)
             val cx = w * (0.5f + 0.45f * sin(time * (0.05f + 0.013f * i) + i * 1.7f))
             val radius = w * (0.75f + 0.1f * i)
-            fx.shader = RadialGradient(cx, cy, radius, alpha(mist, 0.25f), alpha(mist, 0f), Shader.TileMode.CLAMP)
+            paint.shader = RadialGradient(cx, cy, radius, alpha(mist, 0.28f), alpha(mist, 0f), Shader.TileMode.CLAMP)
             canvas.save()
             canvas.scale(1f, 0.38f, cx, cy)
-            canvas.drawCircle(cx, cy, radius, fx)
+            canvas.drawCircle(cx, cy, radius, paint)
             canvas.restore()
         }
-        fx.shader = null
+        paint.shader = null
     }
 
     private fun readable(canvas: Canvas, width: Int, height: Int) {
@@ -687,3 +1150,6 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
     }
 }
+
+/** The moment painted into pictures that do not move. */
+const val STILL_TIME = 1.3f

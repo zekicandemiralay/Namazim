@@ -11,6 +11,7 @@ import android.os.Bundle
 import android.util.Log
 import com.namazim.app.data.Content
 import com.namazim.app.wallpaper.Backdrop
+import com.namazim.app.wallpaper.STILL_TIME
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.SceneRenderer
 import com.namazim.app.wallpaper.TimeSlot
@@ -30,14 +31,26 @@ import kotlin.concurrent.thread
  */
 class PreviewActivity : Activity() {
     private val conditions = listOf(
-        TimeSlot.SEHER to 1,
-        TimeSlot.GUNDUZ to 1,
-        TimeSlot.AKSAM to 2,
-        TimeSlot.GECE to 0,
-        TimeSlot.GUNDUZ to 65,
-        TimeSlot.GUNDUZ to 73,
-        TimeSlot.GUNDUZ to 45,
-        TimeSlot.GECE to 95,
+        Scene.of(TimeSlot.SEHER, 0),
+        Scene.of(TimeSlot.GUNDUZ, 0),
+        Scene.of(TimeSlot.AKSAM, 0),
+        Scene.of(TimeSlot.GECE, 0),
+        Scene.of(TimeSlot.GUNDUZ, 1),
+        Scene.of(TimeSlot.GUNDUZ, 2),
+        Scene.of(TimeSlot.AKSAM, 2),
+        Scene.of(TimeSlot.GECE, 2),
+        Scene.of(TimeSlot.GUNDUZ, 3),
+        Scene.of(TimeSlot.GUNDUZ, 53),
+        Scene.of(TimeSlot.GUNDUZ, 65),
+        Scene.of(TimeSlot.GECE, 63),
+        Scene.of(TimeSlot.GUNDUZ, 95),
+        Scene.of(TimeSlot.GUNDUZ, 99),
+        Scene.of(TimeSlot.GUNDUZ, 67),
+        Scene.of(TimeSlot.GECE, 95),
+        Scene.of(TimeSlot.GUNDUZ, 73),
+        Scene.of(TimeSlot.GUNDUZ, 45),
+        Scene.of(TimeSlot.GUNDUZ, 2, windSpeed = 40.0),
+        Scene.of(TimeSlot.GUNDUZ, 0, temperature = 36.0),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -80,7 +93,7 @@ class PreviewActivity : Activity() {
         val timeline = app.timeline(settings)
         val forecast = app.weather.cached(settings.place)
         val overlay = com.namazim.app.wallpaper.Overlays.build(timeline, forecast, now)
-        val scene = Scene.of(Scene.slotAt(now, timeline), forecast?.codeAt(now))
+        val scene = Scene.of(Scene.slotAt(now, timeline), forecast, now)
         val backdrops = Content.backdrops(this)
         val cols = com.namazim.app.wallpaper.OverlayPosition.entries.size
         val cellW = width / 2
@@ -93,7 +106,7 @@ class PreviewActivity : Activity() {
         backdrops.forEachIndexed { row, backdrop ->
             val image = loadBackdrop(this, backdrop, width, height) ?: return@forEachIndexed
             com.namazim.app.wallpaper.OverlayPosition.entries.forEachIndexed { col, position ->
-                SceneRenderer(scene, effects = true).draw(Canvas(full), image, width, height, time = 1.3f)
+                SceneRenderer(scene, effects = true).draw(Canvas(full), image, width, height, time = STILL_TIME)
                 val panel = com.namazim.app.wallpaper.OverlayPainter.render(overlay, width, height, position)
                 Canvas(full).drawBitmap(panel.bitmap, panel.x, panel.y, null)
                 val x = col * (cellW + 8)
@@ -175,9 +188,9 @@ class PreviewActivity : Activity() {
         val width = 1080
         val height = 2400
         val image = loadBackdrop(this, backdrop, width, height) ?: return
-        val cellW = width / 2
-        val cellH = height / 2
-        val label = 64
+        val cellW = width / 3
+        val cellH = height / 3
+        val label = 56
         val columns = 4
         val rows = (conditions.size + columns - 1) / columns
         val sheet = Bitmap.createBitmap(columns * cellW + (columns - 1) * 8, rows * (cellH + label), Bitmap.Config.ARGB_8888)
@@ -185,17 +198,16 @@ class PreviewActivity : Activity() {
         canvas.drawColor(Color.WHITE)
         val text = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.BLACK
-            textSize = 36f
+            textSize = 22f
             textAlign = Paint.Align.CENTER
         }
         val full = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val filtered = Paint(Paint.FILTER_BITMAP_FLAG)
-        conditions.forEachIndexed { i, (slot, code) ->
-            val scene = Scene.of(slot, code)
-            SceneRenderer(scene, effects = true).draw(Canvas(full), image, width, height, time = 1.3f)
+        conditions.forEachIndexed { i, scene ->
+            SceneRenderer(scene, effects = true).draw(Canvas(full), image, width, height, time = STILL_TIME)
             val x = (i % columns) * (cellW + 8)
             val y = (i / columns) * (cellH + label)
-            canvas.drawText(scene.title, x + cellW / 2f, y + 44f, text)
+            canvas.drawText(scene.title, x + cellW / 2f, y + 38f, text)
             canvas.drawBitmap(full, null, Rect(x, y + label, x + cellW, y + label + cellH), filtered)
         }
         file.outputStream().use { sheet.compress(Bitmap.CompressFormat.PNG, 100, it) }

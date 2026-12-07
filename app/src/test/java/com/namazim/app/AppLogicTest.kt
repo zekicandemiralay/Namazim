@@ -12,6 +12,7 @@ import com.namazim.app.notify.AlarmType
 import com.namazim.app.notify.Planner
 import com.namazim.app.ui.Format
 import com.namazim.app.wallpaper.Backdrop
+import com.namazim.app.wallpaper.Fall
 import com.namazim.app.wallpaper.Overlays
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.TimeSlot
@@ -137,20 +138,54 @@ class SceneTest {
 
     @Test
     fun theWeatherDecidesHowMuchOfTheSkyIsCovered() {
-        fun cloud(code: Int?) = Scene.of(TimeSlot.GUNDUZ, code).cloud
-        assertEquals(0f, cloud(0))
-        assertTrue(cloud(1) < cloud(2) && cloud(2) < cloud(3) && cloud(3) < cloud(63))
+        fun cloud(code: Int?, measured: Int? = null) = Scene.of(TimeSlot.GUNDUZ, code, measured).cloud
+        assertTrue(cloud(0) < cloud(1) && cloud(1) < cloud(2) && cloud(2) < cloud(3))
         // Unknown weather is drawn as a clear sky.
         assertEquals(Scene.of(TimeSlot.GUNDUZ, 0), Scene.of(TimeSlot.GUNDUZ, null))
+        // The measured cover counts only as far as the weather code allows: "clear" has no clouds at all.
+        assertEquals(0f, cloud(0, 90))
+        assertTrue(cloud(1, 100) < 0.3f)
+        assertTrue(cloud(2, 40) < cloud(2, 60))
+        // Overcast, rain, snow and storm leave no gap.
+        listOf(3, 61, 65, 73, 82, 95, 99).forEach { assertEquals(it.toString(), 1f, cloud(it, 20)) }
         assertTrue(Scene.of(TimeSlot.GECE, 95).storm)
         assertTrue(Scene.of(TimeSlot.GECE, 65).intensity > Scene.of(TimeSlot.GECE, 61).intensity)
     }
 
     @Test
+    fun theCodeDecidesWhatFalls() {
+        fun fall(code: Int) = Scene.of(TimeSlot.GUNDUZ, code).fall
+        listOf(0, 1, 2, 3, 45, 48).forEach { assertEquals(it.toString(), Fall.NONE, fall(it)) }
+        assertEquals(Fall.DRIZZLE, fall(53))
+        assertEquals(Fall.RAIN, fall(63))
+        assertEquals(Fall.SLEET, fall(67))
+        assertEquals(Fall.SNOW, fall(75))
+        assertEquals(Fall.GRAINS, fall(77))
+        assertEquals(Fall.HAIL, fall(96))
+    }
+
+    @Test
+    fun windAndHeatShowOnlyWhenTheyAreThere() {
+        fun scene(slot: TimeSlot, code: Int, wind: Double, temperature: Double) =
+            Scene.of(slot, code, windSpeed = wind, temperature = temperature)
+        assertFalse(scene(TimeSlot.GUNDUZ, 0, 12.0, 20.0).windy)
+        assertTrue(scene(TimeSlot.GUNDUZ, 0, 35.0, 20.0).windy)
+        assertTrue(scene(TimeSlot.GUNDUZ, 0, 0.0, 35.0).hot)
+        assertFalse(scene(TimeSlot.GECE, 0, 0.0, 35.0).hot)
+        assertFalse(scene(TimeSlot.GUNDUZ, 63, 0.0, 35.0).hot)
+        assertFalse(scene(TimeSlot.GUNDUZ, 0, 0.0, 35.0).at(TimeSlot.GECE).hot)
+        // A breath of wind more or less does not count as new weather.
+        assertEquals(scene(TimeSlot.GUNDUZ, 0, 11.0, 20.0), scene(TimeSlot.GUNDUZ, 0, 13.0, 21.0))
+    }
+
+    @Test
     fun theSamplesShowEveryKindOfSky() {
-        val scenes = Scene.SAMPLE_CODES.map { Scene.of(TimeSlot.GUNDUZ, it) }
+        val scenes = Scene.SAMPLES.map { Scene.of(TimeSlot.GUNDUZ, it) }
         assertEquals(Sky.entries.toSet(), scenes.map { it.sky }.toSet())
+        assertEquals(Fall.entries.toSet() - Fall.GRAINS, scenes.map { it.fall }.toSet())
+        assertTrue(scenes.any { it.windy } && scenes.any { it.hot } && scenes.any { it.storm })
         assertEquals(scenes.size, scenes.map { it.weatherTitle }.toSet().size)
+        assertEquals(scenes.size, Scene.SAMPLES.map { it.label }.toSet().size)
     }
 
     @Test

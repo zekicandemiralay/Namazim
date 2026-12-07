@@ -78,9 +78,7 @@ fun WeatherScreen(open: (String) -> Unit) {
 
     // The same picture as the wallpaper, under this hour's weather.
     val context = LocalContext.current
-    val slot = Scene.slotAt(now, app.timeline(settings))
-    val code = forecast?.codeAt(now)
-    val scene = remember(slot, code) { Scene.of(slot, code) }
+    val scene = Scene.of(Scene.slotAt(now, app.timeline(settings)), forecast, now)
     val backdrop = remember(settings.backdrop) { Content.backdrop(context, settings.backdrop) }
 
     LightStatusIcons()

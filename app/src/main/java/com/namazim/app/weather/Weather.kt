@@ -6,7 +6,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneOffset
 
-/** The weather moods the wallpaper photos are sorted by. */
+/** The broad kinds of sky the pictures are coloured for. */
 enum class Sky(val key: String, val title: String) {
     ACIK("acik", "Açık"),
     BULUTLU("bulutlu", "Bulutlu"),
@@ -105,6 +105,8 @@ data class Hour(
     val isDay: Boolean,
     val uvIndex: Double,
     val windSpeed: Double,
+    /** Percent of the sky covered; null in a forecast cached before this was asked for. */
+    val cloudCover: Int? = null,
 )
 
 data class Day(
@@ -156,6 +158,16 @@ data class Forecast(
         return hourAt(now)?.temperature
     }
 
+    fun cloudCoverAt(now: Long): Int? {
+        if (now - current.time < 45 * 60_000L) return current.cloudCover
+        return hourAt(now)?.cloudCover
+    }
+
+    fun windSpeedAt(now: Long): Double? {
+        if (now - current.time < 45 * 60_000L) return current.windSpeed
+        return hourAt(now)?.windSpeed
+    }
+
     /** Whether the sun is up at [now], as far as the forecast knows. */
     fun isDayAt(now: Long): Boolean? {
         if (now - current.time < 45 * 60_000L) return current.isDay
@@ -201,6 +213,7 @@ data class Forecast(
                     isDay = (h.numberAt("is_day", i)?.toInt() ?: 1) == 1,
                     uvIndex = h.numberAt("uv_index", i) ?: 0.0,
                     windSpeed = h.numberAt("wind_speed_10m", i) ?: 0.0,
+                    cloudCover = h.numberAt("cloud_cover", i)?.toInt(),
                 )
             }
 

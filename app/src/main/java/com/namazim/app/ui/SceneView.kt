@@ -25,6 +25,7 @@ import com.namazim.app.wallpaper.BackdropImage
 import com.namazim.app.wallpaper.Overlay
 import com.namazim.app.wallpaper.OverlayPainter
 import com.namazim.app.wallpaper.OverlayPosition
+import com.namazim.app.wallpaper.STILL_TIME
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.wallpaper.SceneRenderer
 import com.namazim.app.wallpaper.loadBackdrop
@@ -59,7 +60,7 @@ fun SceneView(
     val panel = remember(overlay, overlayPosition, area) {
         if (overlay == null || area == IntSize.Zero) null else OverlayPainter.render(overlay, area.width, area.height, overlayPosition)
     }
-    var time by remember { mutableFloatStateOf(1.3f) }
+    var time by remember { mutableFloatStateOf(STILL_TIME) }
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(renderer, animate, owner) {
         if (!animate || !renderer.animated) return@LaunchedEffect

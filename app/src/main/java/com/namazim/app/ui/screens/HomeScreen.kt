@@ -302,8 +302,7 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
     val code = weather?.codeAt(now)
 
     // The same picture, hour and weather as the wallpaper.
-    val slot = Scene.slotAt(now, timeline)
-    val scene = remember(slot, code) { Scene.of(slot, code) }
+    val scene = Scene.of(Scene.slotAt(now, timeline), weather, now)
     val backdrop = remember(settings.backdrop) { Content.backdrop(context, settings.backdrop) }
     val outline = TextStyle(shadow = Shadow(Color(0x99000000), blurRadius = 12f))
     LightStatusIcons()
