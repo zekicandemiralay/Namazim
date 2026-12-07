@@ -63,7 +63,8 @@ fun Onboarding() {
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                "Vakitler telefonunuzda hesaplanır. Konum yalnızca hava durumu (Open-Meteo) ve yer adı (telefonun adres servisi) için gönderilir.",
+                "Vakitler telefonunuzda hesaplanır. Konum; hava durumu (Open-Meteo), yakındaki camiler (OpenStreetMap) " +
+                    "ve yer adı (telefonun adres servisi) için gönderilir.",
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

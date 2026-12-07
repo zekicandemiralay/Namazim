@@ -42,8 +42,9 @@ before committing (sync can leave conflict copies or restore old files).
 - Date and number formatting uses `Locale("tr","TR")`; keys and identifiers use `Locale.ROOT`.
 - `keystore/` is git-ignored and must never be committed or printed. Losing it means installed copies
   can't be updated.
-- `docs/privacy.html` is the published privacy policy (GitHub Pages, from `main`). Change it, and the
-  "Gizlilik" text in `AboutScreen`, whenever what the app stores or sends changes.
+- `docs/privacy.html` is the published privacy policy (GitHub Pages, from `main`). Change it, the
+  "Gizlilik" text in `AboutScreen` and the first-run text in `Onboarding` whenever what the app stores or
+  sends changes.
 
 ## Releasing
 Tag `vX.Y.Z` and push; `.github/workflows/build.yml` tests, signs and publishes (needs the
