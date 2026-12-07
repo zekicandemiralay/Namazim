@@ -51,6 +51,10 @@ class PreviewActivity : Activity() {
         Scene.of(TimeSlot.GUNDUZ, 45),
         Scene.of(TimeSlot.GUNDUZ, 2, windSpeed = 40.0),
         Scene.of(TimeSlot.GUNDUZ, 0, temperature = 36.0),
+        Scene.of(TimeSlot.SEHER, 0, temperature = -6.0),
+        Scene.of(TimeSlot.GECE, 0, temperature = -6.0),
+        Scene.of(TimeSlot.GUNDUZ, 1, dust = 250.0),
+        Scene.of(TimeSlot.AKSAM, 1, dust = 250.0),
     )
 
     override fun onCreate(savedInstanceState: Bundle?) {

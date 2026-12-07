@@ -35,7 +35,7 @@ private fun palette(scene: Scene): Palette {
 
     val night = scene.slot == TimeSlot.GECE
     val low = scene.slot == TimeSlot.SEHER || scene.slot == TimeSlot.AKSAM
-    return when {
+    val colors = when {
         scene.storm && night -> p(0xFF05070C, 0xFF0D121C, 0xFF171E2B, 0xFF2A3241, 0xFF080A10)
         scene.storm -> p(0xFF1B222D, 0xFF343D4A, 0xFF626C78, 0xFF5D6878, 0xFF141923)
         scene.sky == Sky.YAGMUR -> when {
@@ -66,6 +66,10 @@ private fun palette(scene: Scene): Palette {
             TimeSlot.GECE -> p(0xFF020722, 0xFF08153F, 0xFF1D3162, 0xFF43557E, 0xFF182444)
         }
     }
+    if (!scene.dust) return colors
+    val sand = if (night) 0xFF3B2E25.toInt() else 0xFFC9A777.toInt()
+    fun dusty(color: Int) = mix(color, sand, 0.72f)
+    return Palette(dusty(colors.top), dusty(colors.middle), dusty(colors.low), dusty(colors.cloud), dusty(colors.cloudShade))
 }
 
 /** How the building and ground are coloured for the hour and weather. */
@@ -92,6 +96,8 @@ private fun grade(scene: Scene): ColorMatrix {
         scene.sky == Sky.KAR -> weather(0.45f, 0.95f, 0.99f, 1.07f, if (night) 8f else 24f)
         scene.sky == Sky.SIS -> weather(0.55f, 0.77f, 0.79f, 0.83f, if (night) 16f else 42f)
         scene.sky == Sky.BULUTLU -> weather(0.68f, 0.82f, 0.85f, 0.90f)
+        scene.dust -> weather(0.7f, 1.02f, 0.88f, 0.70f, if (night) 4f else 14f)
+        scene.frost -> weather(0.62f, 0.96f, 1.03f, 1.14f, if (night) 10f else 30f)
         scene.hot -> weather(1.08f, 1.10f, 1.02f, 0.88f, 8f)
         scene.cloud > 0.3f -> weather(0.96f, 0.96f, 0.96f, 0.98f)
         // Sunshine.
@@ -265,6 +271,7 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     private val gusts = particles(if (effects && breezy) 11 else 0)
     private val leaves = particles(if (effects && breezy) 28 else 0)
     private val glints = particles(if (effects && clear && !night) 60 else 0)
+    private val crystals = particles(if (scene.frost) 260 else 0)
 
     private val colors = palette(scene)
     private val fx = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -277,7 +284,8 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     val falling: Boolean = effects && (fall != Fall.NONE || scene.storm || scene.windy)
 
     /** True when anything at all moves slowly: clouds, stars, sun rays, fog, shimmer. */
-    val animated: Boolean = effects && (falling || scene.cloud > 0f || foggy || night || scene.slot == TimeSlot.GUNDUZ)
+    val animated: Boolean =
+        effects && (falling || scene.cloud > 0f || foggy || night || scene.slot == TimeSlot.GUNDUZ || scene.frost)
 
     private class Prepared(
         val image: BackdropImage,
@@ -622,6 +630,7 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
             fx.shader = null
         }
         if (overcast && (wet || scene.storm)) lowering(canvas, view, horizon)
+        if (fall == Fall.RAIN || fall == Fall.HAIL) curtains(canvas, view, horizon, time)
         if (scene.storm && effects) bolt(canvas, view, horizon, time)
     }
 
@@ -658,6 +667,36 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
             alpha(colors.cloudShade, 0.5f), alpha(colors.cloudShade, 0f), Shader.TileMode.CLAMP,
         )
         canvas.drawRect(0f, 0f, view.w, horizon * 0.62f, paint)
+        paint.shader = null
+    }
+
+    /** Rain seen far off: pale slanting sheets hanging from the clouds. */
+    private fun curtains(canvas: Canvas, view: View, horizon: Float, time: Float) {
+        val paint = plain()
+        val slant = 0.11f + 0.5f * scene.wind
+        val top = horizon * 0.34f
+        val bottom = horizon * 1.08f
+        paint.shader = LinearGradient(
+            0f, top, 0f, bottom,
+            intArrayOf(alpha(colors.low, 0f), alpha(colors.low, 0.10f + 0.12f * scene.intensity), alpha(colors.low, 0f)),
+            floatArrayOf(0f, 0.7f, 1f), Shader.TileMode.CLAMP,
+        )
+        val lean = (bottom - top) * slant
+        val drift = if (effects) time * 0.012f else 0f
+        for (i in 0 until 5) {
+            val start = view.left + wrap(i * 0.27f + drift, 1.35f) * view.width - view.width * 0.1f
+            // Several widths on top of each other, so that no sheet has a hard side.
+            for (share in floatArrayOf(1f, 0.66f, 0.33f)) {
+                val half = view.width * (0.035f + 0.018f * (i % 3)) * share
+                shape.rewind()
+                shape.moveTo(start - half, top)
+                shape.lineTo(start + half, top)
+                shape.lineTo(start + half - lean, bottom)
+                shape.lineTo(start - half - lean, bottom)
+                shape.close()
+                canvas.drawPath(shape, paint)
+            }
+        }
         paint.shader = null
     }
 
@@ -950,6 +989,8 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
     fun drawWeather(canvas: Canvas, width: Int, height: Int, time: Float) {
         if (foggy) fog(canvas, width, height, time)
         if (scene.hot) heat(canvas, width, height, time)
+        if (scene.dust) dust(canvas, width, height)
+        if (scene.frost) frost(canvas, width, height, time)
         if (!effects) return
         if (fall == Fall.RAIN || fall == Fall.SLEET || fall == Fall.HAIL) veil(canvas, width, height, 0.18f * scene.intensity + 0.07f)
         if (fall == Fall.DRIZZLE) veil(canvas, width, height, 0.22f)
@@ -1113,6 +1154,44 @@ class SceneRenderer(private val scene: Scene, private val effects: Boolean) {
         )
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
         paint.shader = null
+    }
+
+    /** A tan haze, thickest where one looks furthest. */
+    private fun dust(canvas: Canvas, width: Int, height: Int) {
+        val sand = if (night) Color.rgb(98, 76, 58) else Color.rgb(210, 172, 118)
+        val paint = plain()
+        paint.shader = LinearGradient(
+            0f, 0f, 0f, height.toFloat(),
+            intArrayOf(alpha(sand, 0.16f), alpha(sand, 0.38f), alpha(sand, 0.30f), alpha(sand, 0.14f)),
+            floatArrayOf(0f, 0.45f, 0.72f, 1f), Shader.TileMode.CLAMP,
+        )
+        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+        paint.shader = null
+    }
+
+    /** Rime creeping in from the edges, with crystals that catch the light. */
+    private fun frost(canvas: Canvas, width: Int, height: Int, time: Float) {
+        val unit = width / 1080f
+        val ice = if (night) Color.rgb(170, 196, 235) else Color.rgb(235, 245, 255)
+        val paint = plain()
+        for ((x, y) in listOf(0f to 0f, 1f to 0f, 0f to 1f, 1f to 1f)) {
+            val reach = width * if (y > 0f) 0.66f else 0.46f
+            glow(canvas, paint, x * width, y * height, reach, reach, ice, if (y > 0f) 0.62f else 0.5f)
+        }
+        paint.shader = null
+        paint.strokeWidth = 2.2f * unit
+        for (p in crystals) {
+            // Gathered along the bottom and the sides.
+            val x = if (p.size < 0.5f) p.x * width else (if (p.x < 0.5f) p.x * p.x else 1f - (1f - p.x) * (1f - p.x)) * width
+            val y = height * (1f - p.y * p.y * if (p.size < 0.5f) 0.2f else 0.75f)
+            val twinkle = if (effects) 0.55f + 0.45f * sin(time * (0.8f + p.speed) + p.phase) else 0.85f
+            val arm = (7f + 22f * p.size * p.size) * unit
+            paint.color = alpha(ice, 0.95f * twinkle)
+            for (i in 0 until 3) {
+                val angle = i * TURN / 6 + p.phase
+                canvas.drawLine(x - cos(angle) * arm, y - sin(angle) * arm, x + cos(angle) * arm, y + sin(angle) * arm, paint)
+            }
+        }
     }
 
     private fun fog(canvas: Canvas, width: Int, height: Int, time: Float) {

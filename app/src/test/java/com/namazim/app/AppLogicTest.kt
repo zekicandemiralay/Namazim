@@ -179,11 +179,25 @@ class SceneTest {
     }
 
     @Test
+    fun frostAndDustFollowTheMeasurements() {
+        fun scene(code: Int, temperature: Double, dust: Double) =
+            Scene.of(TimeSlot.GUNDUZ, code, temperature = temperature, dust = dust)
+        assertTrue(scene(0, -3.0, 0.0).frost)
+        assertFalse(scene(0, 4.0, 0.0).frost)
+        // Falling snow is its own picture.
+        assertFalse(scene(73, -3.0, 0.0).frost)
+        assertTrue(scene(1, 20.0, 220.0).dust)
+        assertFalse(scene(1, 20.0, 60.0).dust)
+        assertFalse(scene(63, 20.0, 220.0).dust)
+    }
+
+    @Test
     fun theSamplesShowEveryKindOfSky() {
         val scenes = Scene.SAMPLES.map { Scene.of(TimeSlot.GUNDUZ, it) }
         assertEquals(Sky.entries.toSet(), scenes.map { it.sky }.toSet())
         assertEquals(Fall.entries.toSet() - Fall.GRAINS, scenes.map { it.fall }.toSet())
         assertTrue(scenes.any { it.windy } && scenes.any { it.hot } && scenes.any { it.storm })
+        assertTrue(scenes.any { it.frost } && scenes.any { it.dust })
         assertEquals(scenes.size, scenes.map { it.weatherTitle }.toSet().size)
         assertEquals(scenes.size, Scene.SAMPLES.map { it.label }.toSet().size)
     }

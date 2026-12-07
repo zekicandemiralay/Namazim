@@ -32,20 +32,25 @@ data class Scene(
     val wind: Float = 0f,
     /** A scorching, clear day. */
     val hot: Boolean = false,
+    /** Dry and at or below freezing. */
+    val frost: Boolean = false,
+    /** So much dust in the air that it colours the sky. */
+    val dust: Boolean = false,
 ) {
     val sky: Sky get() = WeatherCodes.sky(code)
     val storm: Boolean get() = WeatherCodes.isStorm(code)
     val windy: Boolean get() = wind >= WINDY
 
     val weatherTitle: String
-        get() = WeatherCodes.title(code) + (if (windy) ", rüzgârlı" else "") + (if (hot) ", çok sıcak" else "")
+        get() = WeatherCodes.title(code) + (if (windy) ", rüzgârlı" else "") + (if (hot) ", çok sıcak" else "") +
+            (if (frost) ", ayaz" else "") + (if (dust) ", tozlu" else "")
     val title: String get() = "${slot.title} · $weatherTitle"
 
     /** The same weather at another hour. */
     fun at(slot: TimeSlot): Scene = copy(slot = slot, hot = hot && slot == TimeSlot.GUNDUZ)
 
-    /** A weather to try out; [wind] is in km/h, [temperature] in °C. */
-    class Sample(val label: String, val code: Int, val wind: Double = 5.0, val temperature: Double = 20.0)
+    /** A weather to try out; [wind] is in km/h, [temperature] in °C, [dust] in µg/m³. */
+    class Sample(val label: String, val code: Int, val wind: Double = 5.0, val temperature: Double = 20.0, val dust: Double = 0.0)
 
     companion object {
         private const val AFTER_SUNRISE = 45 * 60_000L
@@ -54,6 +59,12 @@ data class Scene(
         /** From this [wind] on (30 km/h) the picture shows that it blows. */
         private const val WINDY = 0.6f
         private const val HOT_FROM = 32.0
+
+        /** Coarse particles (PM10) from here on make a hazy, tan sky. */
+        private const val DUSTY_FROM = 150.0
+
+        /** The air is measured when the forecast is fetched; older readings say nothing about now. */
+        private const val DUST_MEASURED_FOR = 3 * 3_600_000L
 
         fun slotAt(now: Long, timeline: Timeline): TimeSlot {
             val moment = timeline.at(now)
@@ -68,7 +79,8 @@ data class Scene(
 
         /**
          * [weatherCode] is null when the weather is unknown: then the sky is taken as clear.
-         * [cloudCover] (percent), [windSpeed] (km/h) and [temperature] (°C) refine the picture when known.
+         * [cloudCover] (percent), [windSpeed] (km/h), [temperature] (°C) and [dust] (PM10, µg/m³) refine
+         * the picture when known.
          */
         fun of(
             slot: TimeSlot,
@@ -76,6 +88,7 @@ data class Scene(
             cloudCover: Int? = null,
             windSpeed: Double? = null,
             temperature: Double? = null,
+            dust: Double? = null,
         ): Scene {
             val code = weatherCode ?: 0
             return Scene(
@@ -87,6 +100,8 @@ data class Scene(
                 // In coarse steps, so that a breath of wind does not repaint the wallpaper.
                 wind = (((windSpeed ?: 0.0) / 50.0).coerceIn(0.0, 1.0) * 5).roundToInt() / 5f,
                 hot = slot == TimeSlot.GUNDUZ && code in 0..2 && temperature != null && temperature >= HOT_FROM,
+                frost = fall(code) == Fall.NONE && temperature != null && temperature <= 0.0,
+                dust = code in 0..3 && dust != null && dust >= DUSTY_FROM,
             )
         }
 
@@ -97,9 +112,11 @@ data class Scene(
             forecast?.cloudCoverAt(now),
             forecast?.windSpeedAt(now),
             forecast?.temperatureAt(now),
+            forecast?.takeIf { now - it.fetchedAt < DUST_MEASURED_FOR }?.air?.pm10,
         )
 
-        fun of(slot: TimeSlot, sample: Sample): Scene = of(slot, sample.code, null, sample.wind, sample.temperature)
+        fun of(slot: TimeSlot, sample: Sample): Scene =
+            of(slot, sample.code, null, sample.wind, sample.temperature, sample.dust)
 
         /** The measured cover, held to what the weather code says: "clear" is never drawn with clouds. */
         private fun cover(code: Int, percent: Int?): Float {
@@ -141,6 +158,8 @@ data class Scene(
             Sample("Sis", 45),
             Sample("Rüzgârlı", 2, wind = 40.0),
             Sample("Çok sıcak", 0, temperature = 36.0),
+            Sample("Ayaz", 0, temperature = -6.0),
+            Sample("Toz", 1, dust = 250.0),
         )
     }
 }
