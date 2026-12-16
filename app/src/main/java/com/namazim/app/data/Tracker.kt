@@ -121,12 +121,34 @@ class Tracker(context: Context) : SQLiteOpenHelper(context, "takip.db", null, 1)
         return out
     }
 
-    /** One kaza prayer was prayed: the balance goes down. */
+    /**
+     * One kaza prayer was prayed: the balance goes down. If a day holds that prayer as missed, the
+     * latest such day now shows it as made up, so that day's tree grows.
+     */
     @Synchronized
     fun makeUp(type: KazaType) {
-        writableDatabase.execSQL("UPDATE kaza SET made = made + 1, owed = owed - 1 WHERE type = ? AND owed > 0", arrayOf<Any>(type.name))
+        if ((owed()[type] ?: 0) <= 0) return
+        val namaz = enumOrNull<Namaz>(type.name)
+        val missed = namaz?.let(::latestMissed)
+        val db = writableDatabase
+        db.beginTransaction()
+        try {
+            // Marking the day takes the prayer off the balance by itself.
+            if (namaz != null && missed != null) set(missed, namaz, PrayerStatus.LATE)
+            else addOwed(db, type, -1)
+            db.execSQL("UPDATE kaza SET made = made + 1 WHERE type = ?", arrayOf<Any>(type.name))
+            db.setTransactionSuccessful()
+        } finally {
+            db.endTransaction()
+        }
         changed()
     }
+
+    private fun latestMissed(namaz: Namaz): LocalDate? =
+        readableDatabase.rawQuery(
+            "SELECT date FROM prayer WHERE namaz = ? AND status = ? ORDER BY date DESC LIMIT 1",
+            arrayOf(namaz.name, PrayerStatus.MISSED.name),
+        ).use { c -> if (c.moveToFirst()) LocalDate.parse(c.getString(0)) else null }
 
     /** Manual correction of what is owed. */
     @Synchronized
@@ -153,10 +175,13 @@ class Tracker(context: Context) : SQLiteOpenHelper(context, "takip.db", null, 1)
     /** Days in a row, up to [today], with all five prayed. Today counts only once it is complete. */
     fun streak(today: LocalDate): Int {
         val days = range(today.minusDays(1000), today)
-        return streakOf(today) { date -> days[date]?.values?.count { it.prayed } ?: 0 }
+        return streakOf(today) { date -> grown(days[date]) }
     }
 
     companion object {
+        /** How far a day's tree has grown: one step for each prayer prayed, in time or made up. */
+        fun grown(day: Map<Namaz, PrayerStatus>?): Int = day?.values?.count { it.prayed } ?: 0
+
         fun kazaDelta(old: PrayerStatus?, new: PrayerStatus?): Int =
             (if (new == PrayerStatus.MISSED) 1 else 0) - (if (old == PrayerStatus.MISSED) 1 else 0)
 

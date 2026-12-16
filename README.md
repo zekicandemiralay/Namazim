@@ -7,7 +7,12 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Vakitler:** Diyanet yöntemiyle telefonda hesaplanır (internet gerekmez); sıradaki vakte ve ezana geri sayım.
 - **Bildirimler:** her vakit için sesli / sessiz / kapalı; vakit çıkmadan önce hatırlatma (namaz işaretlenmediyse);
   sabah vaktinde günün duası; kandil ve bayram bildirimi.
-- **Namaz takibi:** kıldım / kazasını kıldım / kılmadım, seri ve istatistik; kaza namazı borcu.
+- **Namazlarım:** her gün bir tohum, kılınan her namazla büyür; beş vakitte meyve veren bir ağaç olur. Ayın
+  günleri bir bahçede durur. Büyük “Kıldım” düğmeleri, kazasını kıldım / kılmadım, kaza namazı borcu; işaretlenmemiş
+  namaz kaldıysa yatsıdan sonra sessiz bir hatırlatma.
+- **Tebrik kartı:** cuma, kandil ve bayram mesajını ya da bir ayet veya hadisi cami fotoğrafı üzerinde resim olarak
+  WhatsApp vb. ile gönderme.
+- **Büyük yazı:** yazılar büyüktür; ayarlardan daha da büyütülebilir.
 - **Widget'lar:** sıradaki vakit; günün vakitleri (dokunarak işaretleme); ayet ve hadis.
 - **Arka plan:** seçtiğiniz tek bir cami fotoğrafı hep kalır; gökyüzü, ışık ve hava o anki saate ve tahmine göre üzerine
   çizilir: güneşli ve yıldızlı açık hava, az ve parçalı bulut, kapalı gökyüzü, çisenti, yağmur, fırtına, dolu, donan

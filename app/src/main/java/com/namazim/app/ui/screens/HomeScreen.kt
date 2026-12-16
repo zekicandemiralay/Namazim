@@ -2,6 +2,7 @@ package com.namazim.app.ui.screens
 
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,6 +13,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -21,13 +23,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.NotificationsOff
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -71,16 +77,19 @@ import com.namazim.app.data.Content
 import com.namazim.app.data.Locations
 import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.PrayerStatus
+import com.namazim.app.data.Tracker
 import com.namazim.app.ui.Format
 import com.namazim.app.ui.Gold
 import com.namazim.app.ui.LightStatusIcons
 import com.namazim.app.ui.SceneView
 import com.namazim.app.ui.StatusCircle
 import com.namazim.app.ui.StatusDialog
+import com.namazim.app.ui.Tree
 import com.namazim.app.ui.WeatherIcon
 import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.widget.readingFor
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -115,22 +124,15 @@ fun HomeScreen(open: (String) -> Unit) {
             item { RamazanCard(fast, now, timeline.zone, settings.sahurMinutes, countdown, open) }
         }
 
-        val holy = Hijri.upcoming(moment.prayerDay, 1).firstOrNull()
-        if (holy != null && holy.date <= moment.prayerDay.plusDays(1)) {
+        val holy = Hijri.greetingDays(moment.prayerDay, 1).firstOrNull()
+        if (holy != null) {
             item {
                 val whenText = if (holy.date == moment.prayerDay) (if (holy.night) "Bu gece" else "Bugün") else (if (holy.night) "Yarın gece" else "Yarın")
-                Card(
-                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable { open("takvim") },
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
-                ) {
-                    Text("🌙  $whenText ${holy.name}", Modifier.padding(16.dp), fontWeight = FontWeight.SemiBold)
-                }
+                GreetingCard("$whenText ${holy.name}", onClick = { open("takvim") }, onSend = { open("kart:gun") })
             }
+        } else if (LocalDate.now(timeline.zone).dayOfWeek == DayOfWeek.FRIDAY) {
+            item { GreetingCard("Hayırlı Cumalar", onClick = { open("kart:cuma") }, onSend = { open("kart:cuma") }) }
         }
-
-        item { NearestMosqueCard(settings.place) { open("camiler") } }
-
-        item { QuranCard { open("kuran") } }
 
         item {
             Card(
@@ -161,29 +163,30 @@ fun HomeScreen(open: (String) -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 8.dp, vertical = 2.dp)
+                            .padding(horizontal = 8.dp)
                             .clip(RoundedCornerShape(14.dp))
                             .background(if (active) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
-                            .padding(horizontal = 8.dp, vertical = 4.dp),
+                            .padding(horizontal = 8.dp, vertical = 2.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            vakit.title,
-                            Modifier.weight(1f),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
-                        )
-                        // The weather expected at that vakit; today's list agrees with the widgets.
-                        val hour = forecast?.hourAt(if (offset == 0) timeline.weatherTime(moment, vakit) else times[vakit])
-                        Row(Modifier.width(76.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                vakit.title,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = if (active) FontWeight.Bold else FontWeight.Normal,
+                            )
+                            // The weather expected at that vakit; today's list agrees with the widgets.
+                            val hour = forecast?.hourAt(if (offset == 0) timeline.weatherTime(moment, vakit) else times[vakit])
                             if (hour != null) {
-                                WeatherIcon(hour.code, hour.isDay, 24.dp, onLight = true)
-                                Spacer(Modifier.width(4.dp))
-                                Text(
-                                    Format.degrees(hour.temperature),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    WeatherIcon(hour.code, hour.isDay, 20.dp, onLight = true)
+                                    Spacer(Modifier.width(4.dp))
+                                    Text(
+                                        Format.degrees(hour.temperature),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                         }
                         Text(
@@ -207,7 +210,7 @@ fun HomeScreen(open: (String) -> Unit) {
                                 tint = if (mode == NotifyMode.OFF) MaterialTheme.colorScheme.outline else MaterialTheme.colorScheme.primary,
                             )
                         }
-                        Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                             val namaz = vakit.namaz
                             if (namaz != null) {
                                 val status = recorded[namaz]
@@ -215,6 +218,7 @@ fun HomeScreen(open: (String) -> Unit) {
                                     status = status,
                                     enabled = times[vakit] <= now,
                                     description = "${namaz.title} namazı",
+                                    size = 40.dp,
                                     onClick = {
                                         if (status == null) app.tracker.set(date, namaz, PrayerStatus.DONE) else editing = namaz
                                     },
@@ -223,9 +227,13 @@ fun HomeScreen(open: (String) -> Unit) {
                         }
                     }
                 }
+                // A day that has not come has no tree yet.
+                if (offset <= 0) TreeLine(Tracker.grown(recorded), offset == 0) { open("takip") }
                 Spacer(Modifier.height(8.dp))
             }
         }
+
+        item { NearestMosqueCard(settings.place) { open("camiler") } }
 
         item {
             val reading = remember(moment.current) { readingFor(context, moment) }
@@ -239,12 +247,20 @@ fun HomeScreen(open: (String) -> Unit) {
                     Spacer(Modifier.height(8.dp))
                     Text(reading.text, style = MaterialTheme.typography.bodyLarge)
                     Spacer(Modifier.height(8.dp))
-                    Text(
-                        reading.ref,
-                        style = MaterialTheme.typography.bodySmall,
-                        fontStyle = FontStyle.Italic,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            reading.ref,
+                            Modifier.weight(1f),
+                            style = MaterialTheme.typography.bodySmall,
+                            fontStyle = FontStyle.Italic,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FilledTonalButton(onClick = { open("kart:${reading.page}") }) {
+                            Icon(Icons.Filled.Share, null, Modifier.size(20.dp))
+                            Spacer(Modifier.width(8.dp))
+                            Text("Gönder")
+                        }
+                    }
                 }
             }
         }
@@ -257,6 +273,53 @@ fun HomeScreen(open: (String) -> Unit) {
             onPick = { app.tracker.set(date, namaz, it) },
             onDismiss = { editing = null },
         )
+    }
+}
+
+/** A religious day, or Friday, with the way to send one's greetings. */
+@Composable
+private fun GreetingCard(title: String, onClick: () -> Unit, onSend: () -> Unit) {
+    Card(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+    ) {
+        Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(title, style = MaterialTheme.typography.titleMedium, textAlign = TextAlign.Center)
+            Spacer(Modifier.height(10.dp))
+            Button(onClick = onSend) {
+                Icon(Icons.Filled.Share, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Tebrik kartı gönder")
+            }
+        }
+    }
+}
+
+/** The day's tree in small, leading to the record. */
+@Composable
+private fun TreeLine(grown: Int, today: Boolean, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tree(grown, "Günün ağacı", Modifier.size(64.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(if (today) "Bugünün ağacı" else "O günün ağacı", style = MaterialTheme.typography.titleMedium)
+            Text(
+                if (grown == Namaz.entries.size) "Maşallah, meyve verdi" else "$grown / 5 namaz",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, "Namazlarım")
     }
 }
 
@@ -339,6 +402,8 @@ private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
     }
 }
 
+private val HERO = 390.dp
+
 /** The picture on top with the countdown to the next vakit. */
 @Composable
 private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -> Unit) {
@@ -358,13 +423,13 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
     Box(
         Modifier
             .fillMaxWidth()
-            .height(380.dp)
+            .heightIn(min = HERO)
             .clip(RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp))
             .background(Color(0xFF0F5C46)),
     ) {
-        SceneView(backdrop, scene, Modifier.fillMaxSize(), effects = settings.wallpaperEffects, focus = true, readable = false)
+        SceneView(backdrop, scene, Modifier.matchParentSize(), effects = settings.wallpaperEffects, focus = true, readable = false)
         Box(
-            Modifier.fillMaxSize().background(
+            Modifier.matchParentSize().background(
                 Brush.verticalGradient(
                     0f to Color(0x80000000),
                     0.4f to Color(0x59000000),
@@ -372,9 +437,11 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
                 ),
             ),
         )
+        // Three groups spread over the height: where and how warm, the countdown, and now with Kıble.
         Column(
-            Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
+            Modifier.fillMaxWidth().heightIn(min = HERO).statusBarsPadding().padding(horizontal = 20.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Row(
@@ -399,8 +466,8 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
                 }
             }
 
-            Spacer(Modifier.weight(1f))
-            Text("${Format.toward(moment.next)} kalan süre", color = Gold, fontSize = 16.sp, style = outline)
+            Column(Modifier.padding(vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text("${Format.toward(moment.next)} kalan süre", color = Gold, fontSize = 18.sp, style = outline)
             Text(
                 Format.countdown(moment.next.at - now),
                 color = Color.White,
@@ -412,7 +479,7 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
             Text(
                 "${moment.next.vakit.title} ${Format.clock(moment.next.at, timeline.zone)}",
                 color = Color.White,
-                fontSize = 18.sp,
+                fontSize = 20.sp,
                 style = outline,
             )
             // Güneş has no ezan: show the countdown to the next call too.
@@ -421,22 +488,38 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
                 Text(
                     "Sonraki ezan: Öğle ${Format.clock(ogle, timeline.zone)} · ${Format.span(ogle - now)} sonra",
                     color = Color(0xCCFFFFFF),
-                    fontSize = 13.sp,
+                    fontSize = 15.sp,
                 )
             }
-            Spacer(Modifier.weight(1f))
+            }
 
             val current = when {
                 moment.window != null -> "Şimdi ${moment.window.namaz.title} vakti"
                 else -> "Güneş doğdu, Öğle bekleniyor"
             }
-            Text(current, color = Color.White, fontWeight = FontWeight.Medium)
-            Text(
-                Format.longDate(LocalDate.now(timeline.zone)),
-                color = Color(0xCCFFFFFF),
-                fontSize = 13.sp,
-                textAlign = TextAlign.Center,
-            )
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(current, color = Color.White, fontWeight = FontWeight.Medium)
+                Text(
+                    Format.longDate(LocalDate.now(timeline.zone)),
+                    color = Color(0xCCFFFFFF),
+                    fontSize = 15.sp,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    Modifier
+                        .clip(RoundedCornerShape(50))
+                        .background(Color(0x80000000))
+                        .border(2.dp, Gold, RoundedCornerShape(50))
+                        .clickable { open("kible") }
+                        .padding(horizontal = 24.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Filled.Explore, null, tint = Gold, modifier = Modifier.size(26.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Text("Kıble", color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.SemiBold)
+                }
+            }
         }
     }
 }

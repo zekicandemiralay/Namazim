@@ -120,6 +120,18 @@ class PlannerTest {
     }
 
     @Test
+    fun theEveningWordComesAfterYatsiWhileSomethingIsUnmarked() {
+        val timeline = timeline()
+        val evening = plan().first { it.type == AlarmType.EVENING && it.date == DAY }
+        assertEquals(timeline.day(DAY)[Vakit.YATSI] + 45 * 60_000L, evening.at)
+
+        val allMarked = Namaz.entries.map { DAY to it }.toSet()
+        assertFalse(plan(done = allMarked).any { it.type == AlarmType.EVENING && it.date == DAY })
+        assertTrue(plan(done = allMarked).any { it.type == AlarmType.EVENING && it.date == DAY.plusDays(1) })
+        assertFalse(plan(Settings(eveningReminder = false)).any { it.type == AlarmType.EVENING })
+    }
+
+    @Test
     fun aReligiousDayGetsOneNotificationAtTen() {
         val alarms = plan(now = at(0, 30, LocalDate.of(2026, 12, 9)))
         val holy = alarms.filter { it.type == AlarmType.HOLY }

@@ -6,12 +6,13 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Wallpaper
+import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -39,13 +40,16 @@ fun MenuScreen(open: (String) -> Unit) {
     val settings by LocalContext.current.app.settings.flow.collectAsStateWithLifecycle()
     ScrollPage("Menü") {
         Section {
-            Entry(Icons.Filled.Wallpaper, "Arka Plan", "Hava ve saate göre değişen manzaralar") { open("arkaplan") }
             Entry(Icons.Filled.Explore, "Kıble Pusulası", "Kâbe yönünü bulun") { open("kible") }
             Entry(Icons.Filled.Place, "Yakındaki Camiler", "En yakın camiler, adresleri ve yol tarifi") { open("camiler") }
+            Entry(Icons.Filled.WbSunny, "Hava Durumu", "Saatlik ve günlük tahmin") { open("hava") }
             Entry(Icons.Filled.CalendarMonth, "Takvim", "Hicri tarih, kandiller, imsakiye") { open("takvim") }
         }
         Section {
-            Entry(Icons.Filled.Headphones, "Kur'an Dinle", "Tüm Kur'an: Arapça tilavet veya Türkçe meal") { open("kuran") }
+            Entry(Icons.Filled.Share, "Tebrik Kartı", "Cuma ve kandil mesajını resim olarak gönderin") { open("kart") }
+            Entry(Icons.Filled.Wallpaper, "Arka Plan", "Hava ve saate göre değişen manzaralar") { open("arkaplan") }
+        }
+        Section {
             Entry(Icons.Filled.AutoStories, "Dualar", "Sabah duaları ve Kur'an'dan dualar") { open("dua") }
             Entry(Icons.AutoMirrored.Filled.MenuBook, "Ayetler", "Meal ve Arapça metin") { open("ayet") }
             Entry(Icons.Filled.FormatQuote, "Hadisler", "Buhârî, Tirmizî ve diğer kaynaklardan") { open("hadis") }

@@ -38,6 +38,7 @@ import com.namazim.app.core.Namaz
 import com.namazim.app.core.Vakit
 import com.namazim.app.core.YatsiEnd
 import com.namazim.app.data.NotifyMode
+import com.namazim.app.data.TextSize
 import com.namazim.app.data.WidgetStyle
 import com.namazim.app.notify.Notifier
 import com.namazim.app.notify.Scheduler
@@ -78,6 +79,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
     var choosingYatsi by remember { mutableStateOf(false) }
     var choosingSahur by remember { mutableStateOf(false) }
     var choosingStyle by remember { mutableStateOf(false) }
+    var choosingSize by remember { mutableStateOf(false) }
 
     // The system screens change these behind our back: look again on return.
     var resumed by remember { mutableIntStateOf(0) }
@@ -96,6 +98,10 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
     }
 
     ScrollPage("Ayarlar", onBack) {
+        Section("Görünüm") {
+            Line("Yazı boyutu", value = settings.textSize.title, onClick = { choosingSize = true })
+        }
+
         Section("Konum") {
             Line("Konum", settings.place.detail.ifBlank { null }, settings.place.name, onClick = { open("konum") })
         }
@@ -123,6 +129,9 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
             }
             Vakit.entries.forEach { vakit ->
                 Line(vakit.title, value = settings.notifyMode(vakit).title, onClick = { modeFor = vakit })
+            }
+            SwitchLine("Akşam hatırlatması", settings.eveningReminder, "İşaretlenmemiş namaz kaldıysa, yatsıdan sonra sessiz bir bildirim") { on ->
+                app.settings.update { it.copy(eveningReminder = on) }
             }
             SwitchLine("Sabah duası", settings.morningDua, "İmsak bildirimiyle birlikte günün duası") { on ->
                 app.settings.update { it.copy(morningDua = on) }
@@ -201,6 +210,15 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
         }
     }
 
+    if (choosingSize) {
+        ChoiceDialog(
+            "Yazı boyutu",
+            TextSize.entries,
+            settings.textSize,
+            { it.title },
+            { size -> app.settings.update { it.copy(textSize = size) } },
+        ) { choosingSize = false }
+    }
     modeFor?.let { vakit ->
         ChoiceDialog(
             "${vakit.title} bildirimi",

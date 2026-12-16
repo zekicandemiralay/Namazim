@@ -38,6 +38,18 @@ enum class WallpaperMode { NONE, STILL, LIVE }
 
 enum class WallpaperTarget(val title: String) { HOME("Ana ekran"), LOCK("Kilit ekranı"), BOTH("İkisi de") }
 
+/** How much larger than the phone's own setting the app writes. */
+enum class TextSize(val title: String, private val factor: Float) {
+    NORMAL("Normal", 1f), LARGE("Büyük", 1.15f), LARGEST("Çok büyük", 1.3f);
+
+    /** The font scale to draw with: the app never pushes past [MAX], nor below what the phone asks for. */
+    fun fontScale(system: Float): Float = maxOf(system, minOf(system * factor, MAX))
+
+    private companion object {
+        const val MAX = 1.6f
+    }
+}
+
 data class Settings(
     val onboarded: Boolean = false,
     val place: Place = Place.DEFAULT,
@@ -62,6 +74,9 @@ data class Settings(
     /** Show the next ezan, the weather and the day's times on the wallpaper. */
     val wallpaperOverlay: Boolean = true,
     val overlayPosition: OverlayPosition = OverlayPosition.BOTTOM,
+    val textSize: TextSize = TextSize.NORMAL,
+    /** After yatsı, a quiet word about prayers not yet marked. */
+    val eveningReminder: Boolean = true,
 ) {
     fun notifyMode(v: Vakit): NotifyMode = notify[v] ?: if (v == Vakit.GUNES) NotifyMode.OFF else NotifyMode.SOUND
 }
@@ -107,6 +122,8 @@ class SettingsStore(context: Context) {
             wallpaperOverlay = prefs.getBoolean("wallpaperOverlay", d.wallpaperOverlay),
             // Not "overlayPosition": that was chosen while the panel was on the home screen too.
             overlayPosition = enumOrNull<OverlayPosition>(prefs.getString("lockPanelPosition", null)) ?: d.overlayPosition,
+            textSize = enumOrNull<TextSize>(prefs.getString("textSize", null)) ?: d.textSize,
+            eveningReminder = prefs.getBoolean("eveningReminder", d.eveningReminder),
         )
     }
 
@@ -132,6 +149,8 @@ class SettingsStore(context: Context) {
         e.putBoolean("wallpaperEffects", s.wallpaperEffects)
         e.putBoolean("wallpaperOverlay", s.wallpaperOverlay)
         e.putString("lockPanelPosition", s.overlayPosition.name)
+        e.putString("textSize", s.textSize.name)
+        e.putBoolean("eveningReminder", s.eveningReminder)
         e.apply()
     }
 

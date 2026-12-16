@@ -110,6 +110,16 @@ object Hijri {
             .take(count)
     }
 
+    /**
+     * The religious days worth greeting around [day] (that day or up to [ahead] days later): those of
+     * the nearest such date, a holy night before anything else that falls on it.
+     */
+    fun greetingDays(day: LocalDate, ahead: Long): List<ReligiousDay> {
+        val coming = upcoming(day, 4).filter { it.date <= day.plusDays(ahead) }
+        val nearest = coming.firstOrNull()?.date ?: return emptyList()
+        return coming.filter { it.date == nearest }.sortedByDescending { it.night }
+    }
+
     fun religiousDaysOn(date: LocalDate): List<ReligiousDay> =
         religiousDays(of(date).year).filter { it.date == date }
 

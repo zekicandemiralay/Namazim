@@ -19,6 +19,8 @@ enum class AlarmType {
     HOLY,
     /** Time to get up for sahur. */
     SAHUR,
+    /** Prayers of the day are still unmarked. */
+    EVENING,
     /** Nothing to say: only widgets and wallpaper change. */
     TICK,
 }
@@ -32,6 +34,9 @@ data class Alarm(val type: AlarmType, val at: Long, val date: LocalDate, val nam
 object Planner {
     private const val HORIZON = 48 * 3_600_000L
     private const val MINUTE = 60_000L
+
+    /** How long after yatsı begins the day is looked back on. */
+    private const val EVENING_AFTER = 45 * MINUTE
 
     fun plan(
         now: Long,
@@ -63,6 +68,10 @@ object Planner {
                     val at = timeline.reminderEnd(window, settings.yatsiEnd) - settings.remindMinutes * MINUTE
                     if (at > window.start) add(Alarm(AlarmType.REMIND, at, date, namaz.name, wakes = true))
                 }
+            }
+
+            if (settings.eveningReminder && Namaz.entries.any { !recorded(date, it) }) {
+                add(Alarm(AlarmType.EVENING, day[Vakit.YATSI] + EVENING_AFTER, date, "GECE", wakes = true))
             }
 
             if (settings.sahurMinutes > 0 && Ramazan.isIn(date)) {

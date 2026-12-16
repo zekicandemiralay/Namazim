@@ -6,6 +6,7 @@ import com.namazim.app.core.VakitEvent
 import com.namazim.app.data.Locations.TURKISH
 import java.time.Instant
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
@@ -17,6 +18,7 @@ object Format {
     private val shortDate = DateTimeFormatter.ofPattern("d MMM EEE", TURKISH)
     private val dayMonth = DateTimeFormatter.ofPattern("d MMMM", TURKISH)
     private val weekday = DateTimeFormatter.ofPattern("EEEE", TURKISH)
+    private val monthYear = DateTimeFormatter.ofPattern("LLLL yyyy", TURKISH)
 
     fun clock(millis: Long, zone: ZoneId): String = clockFormat.format(Instant.ofEpochMilli(millis).atZone(zone))
 
@@ -25,6 +27,7 @@ object Format {
     fun shortDate(date: LocalDate): String = shortDate.format(date)
     fun dayMonth(date: LocalDate): String = dayMonth.format(date)
     fun weekday(date: LocalDate): String = weekday.format(date)
+    fun monthYear(month: YearMonth): String = monthYear.format(month)
 
     /** 01:23:45 */
     fun countdown(millis: Long): String {

@@ -26,7 +26,7 @@
             android:shadowRadius="4"
             android:text="İkindi'ye kalan"
             android:textColor="@color/gold"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
 
         <Chronometer
             android:id="@+id/countdown"
@@ -51,7 +51,7 @@
             android:shadowRadius="4"
             android:text="İstanbul"
             android:textColor="@color/white_soft"
-            android:textSize="12sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <ImageView
@@ -71,7 +71,7 @@
             android:shadowRadius="4"
             android:text="12°"
             android:textColor="@color/white"
-            android:textSize="13sp" />
+            android:textSize="14sp" />
     </LinearLayout>
 
     <TextView
@@ -85,7 +85,7 @@
         android:shadowRadius="4"
         android:text="25 Cemaziyelahir 1448"
         android:textColor="@color/white_soft"
-        android:textSize="11sp" />
+        android:textSize="12sp" />
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -113,7 +113,7 @@
                 android:shadowRadius="4"
                 android:text="İmsak"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time0"
@@ -124,7 +124,7 @@
                 android:shadowRadius="4"
                 android:text="06:31"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -149,7 +149,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -182,7 +182,7 @@
                 android:shadowRadius="4"
                 android:text="Güneş"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time1"
@@ -193,7 +193,7 @@
                 android:shadowRadius="4"
                 android:text="08:03"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -218,7 +218,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -251,7 +251,7 @@
                 android:shadowRadius="4"
                 android:text="Öğle"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time2"
@@ -262,7 +262,7 @@
                 android:shadowRadius="4"
                 android:text="13:02"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -287,7 +287,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -320,7 +320,7 @@
                 android:shadowRadius="4"
                 android:text="İkindi"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time3"
@@ -331,7 +331,7 @@
                 android:shadowRadius="4"
                 android:text="15:28"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -356,7 +356,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -389,7 +389,7 @@
                 android:shadowRadius="4"
                 android:text="Akşam"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time4"
@@ -400,7 +400,7 @@
                 android:shadowRadius="4"
                 android:text="17:50"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -425,7 +425,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView
@@ -458,7 +458,7 @@
                 android:shadowRadius="4"
                 android:text="Yatsı"
                 android:textColor="@color/white_soft"
-                android:textSize="11sp" />
+                android:textSize="12sp" />
 
             <TextView
                 android:id="@+id/time5"
@@ -469,7 +469,7 @@
                 android:shadowRadius="4"
                 android:text="19:16"
                 android:textColor="@color/white"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -494,7 +494,7 @@
                     android:shadowColor="#80000000"
                     android:shadowRadius="4"
                     android:textColor="@color/white_soft"
-                    android:textSize="10sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <TextView

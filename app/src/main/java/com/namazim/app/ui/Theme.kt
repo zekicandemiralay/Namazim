@@ -2,10 +2,13 @@ package com.namazim.app.ui
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.sp
 
 val Gold = Color(0xFFE0BE6A)
 val Emerald = Color(0xFF0F5C46)
@@ -60,7 +63,25 @@ private val Dark = darkColorScheme(
     outlineVariant = Color(0xFF2F3F38),
 )
 
+private fun TextStyle.sized(size: Int, line: Int) = copy(fontSize = size.sp, lineHeight = line.sp)
+
+/** Material's type scale, a size or two up: most people using the app are not young. */
+private val Type = Typography().run {
+    copy(
+        headlineSmall = headlineSmall.sized(26, 34),
+        titleLarge = titleLarge.sized(24, 30),
+        titleMedium = titleMedium.sized(19, 26),
+        titleSmall = titleSmall.sized(16, 22),
+        bodyLarge = bodyLarge.sized(18, 26),
+        bodyMedium = bodyMedium.sized(16, 23),
+        bodySmall = bodySmall.sized(14, 19),
+        labelLarge = labelLarge.sized(16, 22),
+        labelMedium = labelMedium.sized(14, 18),
+        labelSmall = labelSmall.sized(12, 16),
+    )
+}
+
 @Composable
 fun NamazimTheme(content: @Composable () -> Unit) {
-    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, content = content)
+    MaterialTheme(colorScheme = if (isSystemInDarkTheme()) Dark else Light, typography = Type, content = content)
 }

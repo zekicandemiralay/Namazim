@@ -16,8 +16,9 @@ All UI text is Turkish; code and comments are English.
   prayer-times panel painted on top: pure `Overlays.build` + `OverlayPainter`; **lock screen only** (owner's
   requirement: the home screen has widgets). The system enlarges a wallpaper by about a tenth, so keep clear of the
   edges, and check both lock layouts: small clock with notifications, large clock without)
+- `share/` greeting cards (`CardPainter` paints the picture, `Share` hands it over), `Greetings` (pure)
 - `widget/` the three home-screen widgets (RemoteViews)
-- `ui/` Compose screens
+- `ui/` Compose screens; `TreeArt` draws the day's tree (one step per prayer prayed) for Namazlarım and home
 
 ## Build and test
     ./gradlew :app:testDebugUnitTest :app:assembleDebug
@@ -28,6 +29,10 @@ The checkout sits in a Proton Drive folder on the owner's PC: pass `-Pnamazim.bu
 before committing (sync can leave conflict copies or restore old files).
 
 ## Rules
+- Users are mostly middle-aged and older: large text and buttons, words next to icons. The tree never loses
+  anything for a missed prayer (owner's choice); it simply does not grow until the kaza is prayed.
+- A greeting card must carry the photo's credit (artist, licence, "changed"): the photo licences require it. Its
+  religious text comes whole from the library and is never cut to fit.
 - Religious texts are never written or edited by hand. `tools/content.py` copies them from published
   sources; every item keeps its reference. Widget excerpts must be literal substrings (tested).
 - To add a hadith outside Nevevî, add a line to `tools/hadis_secim.tsv` (book, number, sabah/gece/cuma or

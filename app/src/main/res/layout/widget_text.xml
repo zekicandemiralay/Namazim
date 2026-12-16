@@ -15,7 +15,7 @@
         android:shadowRadius="4"
         android:text="AYET"
         android:textColor="@color/gold"
-        android:textSize="11sp"
+        android:textSize="12sp"
         android:textStyle="bold" />
 
     <TextView
@@ -50,7 +50,7 @@
             android:shadowRadius="4"
             android:text="İnşirâh Sûresi, 94:5-6"
             android:textColor="@color/white_soft"
-            android:textSize="11sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/next"

@@ -52,8 +52,8 @@ fun AboutScreen(onBack: () -> Unit) {
                     "ayetin istendiği gider, konum gitmez). Yer adını bulmak için Android'in adres servisi kullanılır.",
             )
             Paragraph(
-                "Yol tarifi ve \"Ara\" düğmeleri sizi Google Haritalar ya da telefon uygulamasına götürür; orada " +
-                    "o uygulamaların gizlilik kuralları geçerlidir.",
+                "Yol tarifi, \"Ara\" ve \"Gönder\" düğmeleri sizi Google Haritalar, telefon ya da seçtiğiniz " +
+                    "uygulamaya götürür; orada o uygulamaların gizlilik kuralları geçerlidir.",
             )
             Line("Gizlilik politikası", "Tamamını tarayıcıda okumak için dokunun", onClick = {
                 browse(context, PRIVACY_URL)

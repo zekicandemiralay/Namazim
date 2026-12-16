@@ -20,6 +20,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.CircularProgressIndicator
@@ -57,7 +58,7 @@ import kotlinx.coroutines.launch
 import java.time.LocalDate
 
 @Composable
-fun WeatherScreen(open: (String) -> Unit) {
+fun WeatherScreen(onBack: () -> Unit, open: (String) -> Unit) {
     val app = LocalContext.current.app
     val settings by app.settings.flow.collectAsStateWithLifecycle()
     val latest by app.weather.flow.collectAsStateWithLifecycle()
@@ -93,6 +94,7 @@ fun WeatherScreen(open: (String) -> Unit) {
         ) {
             item {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Geri", tint = Color.White) }
                     Row(Modifier.weight(1f).clickable { open("konum") }.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                         Icon(Icons.Filled.LocationOn, "Konum", tint = Color.White)
                         Spacer(Modifier.width(6.dp))

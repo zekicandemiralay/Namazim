@@ -33,12 +33,14 @@ object Notifier {
     private const val REMIND = "hatirlatma"
     private const val HOLY = "dini_gunler"
     private const val SAHUR = "sahur"
+    private const val EVENING = "aksam"
 
     private const val VAKIT_ID = 100
     private const val REMIND_ID = 200
     private const val HOLY_ID = 300
     private const val TEST_ID = 400
     private const val SAHUR_ID = 500
+    private const val EVENING_ID = 600
 
     private const val GREEN = 0xFF0F5C46.toInt()
 
@@ -57,6 +59,7 @@ object Notifier {
         channel(REMIND, "Vakit çıkmadan hatırlatma", NotificationManager.IMPORTANCE_HIGH)
         channel(HOLY, "Dini günler ve kandiller", NotificationManager.IMPORTANCE_DEFAULT)
         channel(SAHUR, "Sahur hatırlatması", NotificationManager.IMPORTANCE_HIGH)
+        channel(EVENING, "Akşam hatırlatması (sessiz)", NotificationManager.IMPORTANCE_LOW, silent = true)
     }
 
     fun allowed(context: Context): Boolean {
@@ -182,6 +185,26 @@ object Notifier {
             .build()
         post(context, id, notification)
     }
+
+    /**
+     * A quiet word at night about the prayers not marked yet. Only for someone who keeps the record:
+     * with nothing marked for a week, it stays silent.
+     */
+    fun evening(context: Context, date: LocalDate) {
+        val tracker = context.app.tracker
+        val open = Namaz.entries - tracker.day(date).keys
+        if (open.isEmpty() || tracker.range(date.minusDays(6), date).isEmpty()) return
+        val text = "İşaretlenmemiş: ${open.joinToString(", ") { it.title }}. Dokunup ağacınızı büyütün."
+        val notification = builder(context, EVENING, "Bugünün ağacı sizi bekliyor", text, "takip")
+            .setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            // Of no use by the next morning.
+            .setTimeoutAfter(6 * 3_600_000L)
+            .build()
+        post(context, EVENING_ID, notification)
+    }
+
+    /** Every prayer is marked: the evening's word has nothing left to say. */
+    fun clearEvening(context: Context) = NotificationManagerCompat.from(context).cancel(EVENING_ID)
 
     fun cancelFor(context: Context, namaz: Namaz) {
         val manager = NotificationManagerCompat.from(context)

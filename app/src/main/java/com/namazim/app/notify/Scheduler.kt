@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import com.namazim.app.app
+import com.namazim.app.core.Namaz
 import java.time.LocalDate
 
 /** Hands the planned alarms to Android. Safe to call as often as needed. */
@@ -53,6 +54,9 @@ object Scheduler {
             }
         }
         prefs.edit().putStringSet(KEYS, now).apply()
+
+        val today = app.timeline(settings).at(System.currentTimeMillis()).prayerDay
+        if (app.tracker.day(today).size == Namaz.entries.size) Notifier.clearEvening(context)
     }
 
     /** The same key gives the same PendingIntent, so a later call replaces or cancels it. */

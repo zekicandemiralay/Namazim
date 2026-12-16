@@ -1,6 +1,8 @@
 package com.namazim.app.ui
 
+import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.KeyEvent
 import androidx.activity.ComponentActivity
@@ -12,12 +14,14 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Park
 import androidx.compose.material.icons.filled.RadioButtonChecked
 import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -26,6 +30,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -39,11 +44,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
 import com.namazim.app.app
 import com.namazim.app.core.Qibla
 import com.namazim.app.data.Locations
+import com.namazim.app.data.TextSize
 import com.namazim.app.notify.RefreshWorker
 import com.namazim.app.notify.Scheduler
 import com.namazim.app.ui.screens.AboutScreen
@@ -59,6 +68,7 @@ import com.namazim.app.ui.screens.QuranReader
 import com.namazim.app.ui.screens.QuranScreen
 import com.namazim.app.ui.screens.ReadingScreen
 import com.namazim.app.ui.screens.SettingsScreen
+import com.namazim.app.ui.screens.ShareScreen
 import com.namazim.app.ui.screens.TrackScreen
 import com.namazim.app.ui.screens.WallpaperScreen
 import com.namazim.app.ui.screens.WeatherScreen
@@ -78,21 +88,36 @@ private data class Tab(val route: String, val title: String, val icon: ImageVect
 
 private val TABS = listOf(
     Tab("vakitler", "Vakitler", Icons.Filled.Schedule),
-    Tab("takip", "Takip", Icons.Filled.Checklist),
+    Tab("takip", "Namazlarım", Icons.Filled.Park),
+    Tab("kuran", "Kur'an", Icons.AutoMirrored.Filled.MenuBook),
     Tab("zikir", "Zikir", Icons.Filled.RadioButtonChecked),
-    Tab("hava", "Hava", Icons.Filled.WbSunny),
     Tab("menu", "Menü", Icons.Filled.Menu),
 )
+
+/** Five names have to fit side by side: the bottom bar grows with the text size only this far. */
+private const val BAR_SCALE = 1.1f
 
 class MainActivity : ComponentActivity() {
     /** The page a notification or widget asked for. */
     private val requested = mutableStateOf<String?>(null)
+
+    /** The text size this activity was built with. */
+    private var textSize = TextSize.NORMAL
+
+    // The size is set on the activity itself, so that dialogs and menus get it too.
+    override fun attachBaseContext(newBase: Context) {
+        textSize = newBase.app.settings.value.textSize
+        val scale = textSize.fontScale(newBase.resources.configuration.fontScale)
+        super.attachBaseContext(newBase.createConfigurationContext(Configuration().apply { fontScale = scale }))
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         if (savedInstanceState == null) requested.value = intent?.getStringExtra(EXTRA_PAGE)
         setContent {
+            val settings by app.settings.flow.collectAsStateWithLifecycle()
+            LaunchedEffect(settings.textSize) { if (settings.textSize != textSize) recreate() }
             NamazimTheme {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
                     Root(requested.value) { requested.value = null }
@@ -218,14 +243,15 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
             "camiler" -> MosqueScreen(::back)
             "takvim" -> CalendarScreen(::back)
             "dua" -> DuaScreen(::back)
-            "kuran" -> kept.SaveableStateProvider("kuran") { QuranScreen(::back, ::open) }
+            "hava" -> WeatherScreen(::back, ::open)
+            "kart" -> key(page) { ShareScreen(page.substringAfter(':', ""), ::back) }
             // "sure:2" or "sure:2:255"; a bare "sure" is wherever listening last was.
             "sure" -> key(page) {
                 val parts = page.split(':').map { it.toIntOrNull() }
                 QuranReader(parts.getOrNull(1)?.takeIf { it in 1..114 }, parts.getOrNull(2), ::back)
             }
-            "ayet" -> key(page) { ReadingScreen(0, page.substringAfter(':', "").toIntOrNull(), ::back) }
-            "hadis" -> key(page) { ReadingScreen(1, page.substringAfter(':', "").toIntOrNull(), ::back) }
+            "ayet" -> key(page) { ReadingScreen(0, page.substringAfter(':', "").toIntOrNull(), ::back, ::open) }
+            "hadis" -> key(page) { ReadingScreen(1, page.substringAfter(':', "").toIntOrNull(), ::back, ::open) }
             "ayarlar" -> SettingsScreen(::back, ::open)
             "konum" -> PlaceScreen(::back)
             "hakkinda" -> AboutScreen(::back)
@@ -237,14 +263,18 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
     Scaffold(
         contentWindowInsets = WindowInsets(0),
         bottomBar = {
-            NavigationBar {
-                TABS.forEach { item ->
-                    NavigationBarItem(
-                        selected = tab == item.route,
-                        onClick = { tab = item.route },
-                        icon = { Icon(item.icon, null) },
-                        label = { Text(item.title) },
-                    )
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, minOf(density.fontScale, BAR_SCALE))) {
+                NavigationBar {
+                    TABS.forEach { item ->
+                        NavigationBarItem(
+                            selected = tab == item.route,
+                            onClick = { tab = item.route },
+                            icon = { Icon(item.icon, null, Modifier.size(28.dp)) },
+                            // The longest name may reach a little past its fifth of the bar, evenly on both sides.
+                            label = { Text(item.title, Modifier.wrapContentWidth(unbounded = true), maxLines = 1, softWrap = false) },
+                        )
+                    }
                 }
             }
         },
@@ -252,8 +282,8 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
         Box(Modifier.padding(padding).consumeWindowInsets(padding)) {
             when (tab) {
                 "takip" -> TrackScreen()
+                "kuran" -> kept.SaveableStateProvider("kuran") { QuranScreen(::open) }
                 "zikir" -> ZikirScreen()
-                "hava" -> WeatherScreen(::open)
                 "menu" -> MenuScreen(::open)
                 else -> HomeScreen(::open)
             }

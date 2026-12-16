@@ -1,7 +1,5 @@
 package com.namazim.app.ui.screens
 
-import android.content.Context
-import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -13,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -48,13 +47,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.namazim.app.data.Content
 import com.namazim.app.data.Dua
+import com.namazim.app.share.Share
 import com.namazim.app.ui.Page
 import java.time.LocalDate
-
-private fun share(context: Context, text: String) {
-    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
-    context.startActivity(Intent.createChooser(send, "Paylaş"))
-}
 
 @Composable
 private fun TextCard(content: @Composable () -> Unit) {
@@ -90,7 +85,7 @@ private fun Footer(ref: String, onShare: () -> Unit) {
             fontStyle = FontStyle.Italic,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Paylaş") }
+        IconButton(onClick = onShare) { Icon(Icons.Filled.Share, "Gönder") }
     }
 }
 
@@ -155,13 +150,14 @@ private fun DuaCard(dua: Dua, scale: Float) {
                 Text(dua.text, fontSize = (16 * scale).sp)
             }
         }
-        Footer(dua.ref) { share(context, "${dua.title}\n\n${dua.arabic}\n\n${dua.reading}\n\n${dua.text}\n(${dua.ref})") }
+        // A dua with its reading is far too long for a card: it goes as text.
+        Footer(dua.ref) { Share.text(context, "${dua.title}\n\n${dua.arabic}\n\n${dua.reading}\n\n${dua.text}\n(${dua.ref})") }
     }
 }
 
 /** All the ayets and hadiths the widgets draw from; [focus] is the item of tab [start] to open at. */
 @Composable
-fun ReadingScreen(start: Int, focus: Int?, onBack: () -> Unit) {
+fun ReadingScreen(start: Int, focus: Int?, onBack: () -> Unit, open: (String) -> Unit) {
     val context = LocalContext.current
     var tab by rememberSaveable { mutableIntStateOf(start) }
     val ayets = remember { Content.ayets(context) }
@@ -183,7 +179,7 @@ fun ReadingScreen(start: Int, focus: Int?, onBack: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (tab == 0) {
-                    items(ayets) { ayet ->
+                    itemsIndexed(ayets) { i, ayet ->
                         TextCard {
                             SelectionContainer {
                                 Column {
@@ -192,15 +188,15 @@ fun ReadingScreen(start: Int, focus: Int?, onBack: () -> Unit) {
                                     Text(ayet.text, style = MaterialTheme.typography.bodyLarge)
                                 }
                             }
-                            Footer(ayet.ref) { share(context, "${ayet.text}\n(${ayet.ref})") }
+                            Footer(ayet.ref) { open("kart:ayet:$i") }
                         }
                     }
                     item { Source("Meal: Diyanet İşleri, tanzil.net. Arapça metin: Kral Fehd Mushaf Basım Kompleksi.") }
                 } else {
-                    items(hadiths) { hadis ->
+                    itemsIndexed(hadiths) { i, hadis ->
                         TextCard {
                             SelectionContainer { Text(hadis.text, style = MaterialTheme.typography.bodyLarge) }
-                            Footer(hadis.fullRef) { share(context, "${hadis.text}\n(${hadis.fullRef})") }
+                            Footer(hadis.fullRef) { open("kart:hadis:$i") }
                         }
                     }
                     item {

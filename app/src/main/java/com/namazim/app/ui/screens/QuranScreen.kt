@@ -20,9 +20,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
@@ -78,33 +76,6 @@ import com.namazim.app.ui.SwitchLine
 /** "Bakara Sûresi, 5. ayet". */
 internal fun placeName(index: QuranIndex, ref: VerseRef) = "${index.sura(ref.sura).name} Sûresi, ${ref.verse}. ayet"
 
-/** The card on the home screen that leads to the listening section. */
-@Composable
-fun QuranCard(onClick: () -> Unit) {
-    val context = LocalContext.current
-    val choices by context.app.quran.flow.collectAsStateWithLifecycle()
-    Card(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
-        shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
-    ) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Headphones, null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Text("Kur'an Dinle", style = MaterialTheme.typography.titleMedium)
-                Text(
-                    choices.last?.let { "Kaldığınız yer: ${placeName(Quran.index(context), it)}" }
-                        ?: "Arapça tilavet veya Türkçe meal",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null)
-        }
-    }
-}
-
 /** Which language is read aloud. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,7 +106,7 @@ internal const val NO_AUDIO = "Ses alınamadı. İnternet bağlantınızı kontr
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun QuranScreen(onBack: () -> Unit, open: (String) -> Unit) {
+fun QuranScreen(open: (String) -> Unit) {
     val context = LocalContext.current
     val prefs = context.app.quran
     val choices by prefs.flow.collectAsStateWithLifecycle()
@@ -156,7 +127,7 @@ fun QuranScreen(onBack: () -> Unit, open: (String) -> Unit) {
         )
     }
 
-    Page("Kur'an Dinle", onBack) { padding ->
+    Page("Kur'an Dinle") { padding ->
         // The keyboard must not lie over the search results.
         Column(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().fillMaxSize()) {
             LazyColumn(

@@ -84,6 +84,17 @@
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_text_info" />
         </receiver>
 
+        <!-- Hands a greeting card to the app it is being sent with. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.share"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/share_paths" />
+        </provider>
+
         <service
             android:name=".quran.PlaybackService"
             android:exported="false"
