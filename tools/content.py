@@ -10,6 +10,9 @@ Downloads (put them in one folder):
   tur-nawawi.json  cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/tur-nawawi.min.json  Nevevî's Forty Hadith
   tur-bukhari.json, tur-tirmidhi.json, tur-abudawud.json, tur-ibnmajah.json
                    cdn.jsdelivr.net/gh/fawazahmed0/hadith-api@1/editions/tur-<book>.json
+  tr.vakfi.txt     https://tanzil.net/trans/tr.vakfi            Turkish meaning (Diyanet Vakfı), non-commercial use:
+                   the meal of the whole-Qur'an reader, because it is the one the Turkish recording reads
+  info.json        cdn.jsdelivr.net/gh/fawazahmed0/quran-api@1/info.json   where each surah was sent, juz borders
 
 This script only SELECTS (which verses, which hadith, and for widgets an exact sentence cut
 from a hadith; the hadith outside Nevevî are listed in hadis_secim.tsv by their first and last
@@ -235,10 +238,35 @@ def ref(sura, first, last):
     return f"{SURAS[sura - 1]} Sûresi, {sura}:{verses}"
 
 
-def dump(name, data):
+def dump(name, data, say=True):
     with open(os.path.join(ASSETS, name), "w", encoding="utf-8", newline="\n") as f:
         json.dump(data, f, ensure_ascii=False, indent=1)
-    print(name, len(data))
+    if say:
+        print(name, len(data))
+
+
+def whole_quran(src, arabic):
+    """Every verse, one file a surah, and an index of the surahs, the juz and the verses of prostration."""
+    meal = load_lines(os.path.join(src, "tr.vakfi.txt"))
+    info = json.load(open(os.path.join(src, "info.json"), encoding="utf-8"))["chapters"]
+    assert len(info) == 114
+
+    os.makedirs(os.path.join(ASSETS, "quran"), exist_ok=True)
+    suras, juz, count = [], [], 0
+    for sura, chapter in enumerate(info, start=1):
+        assert chapter["chapter"] == sura and chapter["revelation"] in ("Mecca", "Madina"), chapter["chapter"]
+        verses = [v["verse"] for v in chapter["verses"]]
+        assert verses == list(range(1, len(verses) + 1)) and (sura, len(verses) + 1) not in arabic, sura
+        for v in chapter["verses"]:
+            if v["juz"] != len(juz):
+                assert v["juz"] == len(juz) + 1, (sura, v)
+                juz.append([sura, v["verse"]])
+        count += len(verses)
+        suras.append({"name": SURAS[sura - 1], "verses": len(verses), "meccan": chapter["revelation"] == "Mecca"})
+        dump(f"quran/{sura:03}.json", {"ar": [arabic[(sura, v)] for v in verses], "tr": [meal[(sura, v)] for v in verses]}, say=False)
+    assert count == 6236 and len(juz) == 30, (count, len(juz))
+    dump("quran/index.json", {"suras": suras, "juz": juz, "sajda": sorted(SAJDA)}, say=False)
+    print("quran", len(suras), "surahs", count, "verses")
 
 
 def main():
@@ -297,6 +325,8 @@ def main():
         hadis.append({"no": number, "text": body, "short": short, "source": source,
                       "ref": f"Nevevî, Kırk Hadis, {number}"})
     dump("hadis.json", hadis + selected_hadis(src))
+
+    whole_quran(src, arabic)
 
 
 main()

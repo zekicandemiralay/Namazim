@@ -34,6 +34,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.listSaver
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,6 +55,8 @@ import com.namazim.app.ui.screens.MosqueScreen
 import com.namazim.app.ui.screens.Onboarding
 import com.namazim.app.ui.screens.PlaceScreen
 import com.namazim.app.ui.screens.QiblaScreen
+import com.namazim.app.ui.screens.QuranReader
+import com.namazim.app.ui.screens.QuranScreen
 import com.namazim.app.ui.screens.ReadingScreen
 import com.namazim.app.ui.screens.SettingsScreen
 import com.namazim.app.ui.screens.TrackScreen
@@ -165,6 +168,9 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
         stack.removeLastOrNull()
     }
 
+    // The surah list keeps its place while a surah is open.
+    val kept = rememberSaveableStateHolder()
+
     // Anything changed in the settings reaches alarms, widgets and wallpaper at once.
     val first = remember { settings }
     LaunchedEffect(settings) {
@@ -212,6 +218,12 @@ private fun Root(requested: String?, onHandled: () -> Unit) {
             "camiler" -> MosqueScreen(::back)
             "takvim" -> CalendarScreen(::back)
             "dua" -> DuaScreen(::back)
+            "kuran" -> kept.SaveableStateProvider("kuran") { QuranScreen(::back, ::open) }
+            // "sure:2" or "sure:2:255"; a bare "sure" is wherever listening last was.
+            "sure" -> key(page) {
+                val parts = page.split(':').map { it.toIntOrNull() }
+                QuranReader(parts.getOrNull(1)?.takeIf { it in 1..114 }, parts.getOrNull(2), ::back)
+            }
             "ayet" -> key(page) { ReadingScreen(0, page.substringAfter(':', "").toIntOrNull(), ::back) }
             "hadis" -> key(page) { ReadingScreen(1, page.substringAfter(':', "").toIntOrNull(), ::back) }
             "ayarlar" -> SettingsScreen(::back, ::open)

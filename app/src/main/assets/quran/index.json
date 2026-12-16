@@ -1,0 +1,754 @@
+{
+ "suras": [
+  {
+   "name": "Fâtiha",
+   "verses": 7,
+   "meccan": true
+  },
+  {
+   "name": "Bakara",
+   "verses": 286,
+   "meccan": false
+  },
+  {
+   "name": "Âl-i İmrân",
+   "verses": 200,
+   "meccan": false
+  },
+  {
+   "name": "Nisâ",
+   "verses": 176,
+   "meccan": false
+  },
+  {
+   "name": "Mâide",
+   "verses": 120,
+   "meccan": false
+  },
+  {
+   "name": "En'âm",
+   "verses": 165,
+   "meccan": true
+  },
+  {
+   "name": "A'râf",
+   "verses": 206,
+   "meccan": true
+  },
+  {
+   "name": "Enfâl",
+   "verses": 75,
+   "meccan": false
+  },
+  {
+   "name": "Tevbe",
+   "verses": 129,
+   "meccan": false
+  },
+  {
+   "name": "Yûnus",
+   "verses": 109,
+   "meccan": true
+  },
+  {
+   "name": "Hûd",
+   "verses": 123,
+   "meccan": true
+  },
+  {
+   "name": "Yûsuf",
+   "verses": 111,
+   "meccan": true
+  },
+  {
+   "name": "Ra'd",
+   "verses": 43,
+   "meccan": false
+  },
+  {
+   "name": "İbrâhîm",
+   "verses": 52,
+   "meccan": true
+  },
+  {
+   "name": "Hicr",
+   "verses": 99,
+   "meccan": true
+  },
+  {
+   "name": "Nahl",
+   "verses": 128,
+   "meccan": true
+  },
+  {
+   "name": "İsrâ",
+   "verses": 111,
+   "meccan": true
+  },
+  {
+   "name": "Kehf",
+   "verses": 110,
+   "meccan": true
+  },
+  {
+   "name": "Meryem",
+   "verses": 98,
+   "meccan": true
+  },
+  {
+   "name": "Tâhâ",
+   "verses": 135,
+   "meccan": true
+  },
+  {
+   "name": "Enbiyâ",
+   "verses": 112,
+   "meccan": true
+  },
+  {
+   "name": "Hac",
+   "verses": 78,
+   "meccan": false
+  },
+  {
+   "name": "Mü'minûn",
+   "verses": 118,
+   "meccan": true
+  },
+  {
+   "name": "Nûr",
+   "verses": 64,
+   "meccan": false
+  },
+  {
+   "name": "Furkân",
+   "verses": 77,
+   "meccan": true
+  },
+  {
+   "name": "Şuarâ",
+   "verses": 227,
+   "meccan": true
+  },
+  {
+   "name": "Neml",
+   "verses": 93,
+   "meccan": true
+  },
+  {
+   "name": "Kasas",
+   "verses": 88,
+   "meccan": true
+  },
+  {
+   "name": "Ankebût",
+   "verses": 69,
+   "meccan": true
+  },
+  {
+   "name": "Rûm",
+   "verses": 60,
+   "meccan": true
+  },
+  {
+   "name": "Lokmân",
+   "verses": 34,
+   "meccan": true
+  },
+  {
+   "name": "Secde",
+   "verses": 30,
+   "meccan": true
+  },
+  {
+   "name": "Ahzâb",
+   "verses": 73,
+   "meccan": false
+  },
+  {
+   "name": "Sebe'",
+   "verses": 54,
+   "meccan": true
+  },
+  {
+   "name": "Fâtır",
+   "verses": 45,
+   "meccan": true
+  },
+  {
+   "name": "Yâsîn",
+   "verses": 83,
+   "meccan": true
+  },
+  {
+   "name": "Sâffât",
+   "verses": 182,
+   "meccan": true
+  },
+  {
+   "name": "Sâd",
+   "verses": 88,
+   "meccan": true
+  },
+  {
+   "name": "Zümer",
+   "verses": 75,
+   "meccan": true
+  },
+  {
+   "name": "Mü'min",
+   "verses": 85,
+   "meccan": true
+  },
+  {
+   "name": "Fussilet",
+   "verses": 54,
+   "meccan": true
+  },
+  {
+   "name": "Şûrâ",
+   "verses": 53,
+   "meccan": true
+  },
+  {
+   "name": "Zuhruf",
+   "verses": 89,
+   "meccan": true
+  },
+  {
+   "name": "Duhân",
+   "verses": 59,
+   "meccan": true
+  },
+  {
+   "name": "Câsiye",
+   "verses": 37,
+   "meccan": true
+  },
+  {
+   "name": "Ahkâf",
+   "verses": 35,
+   "meccan": true
+  },
+  {
+   "name": "Muhammed",
+   "verses": 38,
+   "meccan": false
+  },
+  {
+   "name": "Fetih",
+   "verses": 29,
+   "meccan": false
+  },
+  {
+   "name": "Hucurât",
+   "verses": 18,
+   "meccan": false
+  },
+  {
+   "name": "Kâf",
+   "verses": 45,
+   "meccan": true
+  },
+  {
+   "name": "Zâriyât",
+   "verses": 60,
+   "meccan": true
+  },
+  {
+   "name": "Tûr",
+   "verses": 49,
+   "meccan": true
+  },
+  {
+   "name": "Necm",
+   "verses": 62,
+   "meccan": true
+  },
+  {
+   "name": "Kamer",
+   "verses": 55,
+   "meccan": true
+  },
+  {
+   "name": "Rahmân",
+   "verses": 78,
+   "meccan": false
+  },
+  {
+   "name": "Vâkıa",
+   "verses": 96,
+   "meccan": true
+  },
+  {
+   "name": "Hadîd",
+   "verses": 29,
+   "meccan": false
+  },
+  {
+   "name": "Mücâdele",
+   "verses": 22,
+   "meccan": false
+  },
+  {
+   "name": "Haşr",
+   "verses": 24,
+   "meccan": false
+  },
+  {
+   "name": "Mümtehine",
+   "verses": 13,
+   "meccan": false
+  },
+  {
+   "name": "Saf",
+   "verses": 14,
+   "meccan": false
+  },
+  {
+   "name": "Cuma",
+   "verses": 11,
+   "meccan": false
+  },
+  {
+   "name": "Münâfikûn",
+   "verses": 11,
+   "meccan": false
+  },
+  {
+   "name": "Tegâbün",
+   "verses": 18,
+   "meccan": false
+  },
+  {
+   "name": "Talâk",
+   "verses": 12,
+   "meccan": false
+  },
+  {
+   "name": "Tahrîm",
+   "verses": 12,
+   "meccan": false
+  },
+  {
+   "name": "Mülk",
+   "verses": 30,
+   "meccan": true
+  },
+  {
+   "name": "Kalem",
+   "verses": 52,
+   "meccan": true
+  },
+  {
+   "name": "Hâkka",
+   "verses": 52,
+   "meccan": true
+  },
+  {
+   "name": "Meâric",
+   "verses": 44,
+   "meccan": true
+  },
+  {
+   "name": "Nûh",
+   "verses": 28,
+   "meccan": true
+  },
+  {
+   "name": "Cin",
+   "verses": 28,
+   "meccan": true
+  },
+  {
+   "name": "Müzzemmil",
+   "verses": 20,
+   "meccan": true
+  },
+  {
+   "name": "Müddessir",
+   "verses": 56,
+   "meccan": true
+  },
+  {
+   "name": "Kıyâme",
+   "verses": 40,
+   "meccan": true
+  },
+  {
+   "name": "İnsân",
+   "verses": 31,
+   "meccan": false
+  },
+  {
+   "name": "Mürselât",
+   "verses": 50,
+   "meccan": true
+  },
+  {
+   "name": "Nebe'",
+   "verses": 40,
+   "meccan": true
+  },
+  {
+   "name": "Nâziât",
+   "verses": 46,
+   "meccan": true
+  },
+  {
+   "name": "Abese",
+   "verses": 42,
+   "meccan": true
+  },
+  {
+   "name": "Tekvîr",
+   "verses": 29,
+   "meccan": true
+  },
+  {
+   "name": "İnfitâr",
+   "verses": 19,
+   "meccan": true
+  },
+  {
+   "name": "Mutaffifîn",
+   "verses": 36,
+   "meccan": true
+  },
+  {
+   "name": "İnşikâk",
+   "verses": 25,
+   "meccan": true
+  },
+  {
+   "name": "Bürûc",
+   "verses": 22,
+   "meccan": true
+  },
+  {
+   "name": "Târık",
+   "verses": 17,
+   "meccan": true
+  },
+  {
+   "name": "A'lâ",
+   "verses": 19,
+   "meccan": true
+  },
+  {
+   "name": "Gâşiye",
+   "verses": 26,
+   "meccan": true
+  },
+  {
+   "name": "Fecr",
+   "verses": 30,
+   "meccan": true
+  },
+  {
+   "name": "Beled",
+   "verses": 20,
+   "meccan": true
+  },
+  {
+   "name": "Şems",
+   "verses": 15,
+   "meccan": true
+  },
+  {
+   "name": "Leyl",
+   "verses": 21,
+   "meccan": true
+  },
+  {
+   "name": "Duhâ",
+   "verses": 11,
+   "meccan": true
+  },
+  {
+   "name": "İnşirâh",
+   "verses": 8,
+   "meccan": true
+  },
+  {
+   "name": "Tîn",
+   "verses": 8,
+   "meccan": true
+  },
+  {
+   "name": "Alak",
+   "verses": 19,
+   "meccan": true
+  },
+  {
+   "name": "Kadir",
+   "verses": 5,
+   "meccan": true
+  },
+  {
+   "name": "Beyyine",
+   "verses": 8,
+   "meccan": false
+  },
+  {
+   "name": "Zilzâl",
+   "verses": 8,
+   "meccan": false
+  },
+  {
+   "name": "Âdiyât",
+   "verses": 11,
+   "meccan": true
+  },
+  {
+   "name": "Kâria",
+   "verses": 11,
+   "meccan": true
+  },
+  {
+   "name": "Tekâsür",
+   "verses": 8,
+   "meccan": true
+  },
+  {
+   "name": "Asr",
+   "verses": 3,
+   "meccan": true
+  },
+  {
+   "name": "Hümeze",
+   "verses": 9,
+   "meccan": true
+  },
+  {
+   "name": "Fîl",
+   "verses": 5,
+   "meccan": true
+  },
+  {
+   "name": "Kureyş",
+   "verses": 4,
+   "meccan": true
+  },
+  {
+   "name": "Mâûn",
+   "verses": 7,
+   "meccan": true
+  },
+  {
+   "name": "Kevser",
+   "verses": 3,
+   "meccan": true
+  },
+  {
+   "name": "Kâfirûn",
+   "verses": 6,
+   "meccan": true
+  },
+  {
+   "name": "Nasr",
+   "verses": 3,
+   "meccan": false
+  },
+  {
+   "name": "Tebbet",
+   "verses": 5,
+   "meccan": true
+  },
+  {
+   "name": "İhlâs",
+   "verses": 4,
+   "meccan": true
+  },
+  {
+   "name": "Felak",
+   "verses": 5,
+   "meccan": true
+  },
+  {
+   "name": "Nâs",
+   "verses": 6,
+   "meccan": true
+  }
+ ],
+ "juz": [
+  [
+   1,
+   1
+  ],
+  [
+   2,
+   142
+  ],
+  [
+   2,
+   253
+  ],
+  [
+   3,
+   93
+  ],
+  [
+   4,
+   24
+  ],
+  [
+   4,
+   148
+  ],
+  [
+   5,
+   82
+  ],
+  [
+   6,
+   111
+  ],
+  [
+   7,
+   88
+  ],
+  [
+   8,
+   41
+  ],
+  [
+   9,
+   93
+  ],
+  [
+   11,
+   6
+  ],
+  [
+   12,
+   53
+  ],
+  [
+   15,
+   1
+  ],
+  [
+   17,
+   1
+  ],
+  [
+   18,
+   75
+  ],
+  [
+   21,
+   1
+  ],
+  [
+   23,
+   1
+  ],
+  [
+   25,
+   21
+  ],
+  [
+   27,
+   56
+  ],
+  [
+   29,
+   46
+  ],
+  [
+   33,
+   31
+  ],
+  [
+   36,
+   28
+  ],
+  [
+   39,
+   32
+  ],
+  [
+   41,
+   47
+  ],
+  [
+   46,
+   1
+  ],
+  [
+   51,
+   31
+  ],
+  [
+   58,
+   1
+  ],
+  [
+   67,
+   1
+  ],
+  [
+   78,
+   1
+  ]
+ ],
+ "sajda": [
+  [
+   7,
+   206
+  ],
+  [
+   13,
+   15
+  ],
+  [
+   16,
+   50
+  ],
+  [
+   17,
+   109
+  ],
+  [
+   19,
+   58
+  ],
+  [
+   22,
+   18
+  ],
+  [
+   25,
+   60
+  ],
+  [
+   27,
+   26
+  ],
+  [
+   32,
+   15
+  ],
+  [
+   38,
+   24
+  ],
+  [
+   41,
+   38
+  ],
+  [
+   53,
+   62
+  ],
+  [
+   84,
+   21
+  ],
+  [
+   96,
+   19
+  ]
+ ]
+}

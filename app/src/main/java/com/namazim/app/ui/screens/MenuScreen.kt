@@ -6,6 +6,7 @@ import androidx.compose.material.icons.filled.AutoStories
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Explore
 import androidx.compose.material.icons.filled.FormatQuote
+import androidx.compose.material.icons.filled.Headphones
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
@@ -44,6 +45,7 @@ fun MenuScreen(open: (String) -> Unit) {
             Entry(Icons.Filled.CalendarMonth, "Takvim", "Hicri tarih, kandiller, imsakiye") { open("takvim") }
         }
         Section {
+            Entry(Icons.Filled.Headphones, "Kur'an Dinle", "Tüm Kur'an: Arapça tilavet veya Türkçe meal") { open("kuran") }
             Entry(Icons.Filled.AutoStories, "Dualar", "Sabah duaları ve Kur'an'dan dualar") { open("dua") }
             Entry(Icons.AutoMirrored.Filled.MenuBook, "Ayetler", "Meal ve Arapça metin") { open("ayet") }
             Entry(Icons.Filled.FormatQuote, "Hadisler", "Buhârî, Tirmizî ve diğer kaynaklardan") { open("hadis") }

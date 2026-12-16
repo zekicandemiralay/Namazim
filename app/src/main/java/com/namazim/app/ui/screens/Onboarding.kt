@@ -64,7 +64,7 @@ fun Onboarding() {
             )
             Text(
                 "Vakitler telefonunuzda hesaplanır. Konum; hava durumu (Open-Meteo), yakındaki camiler (OpenStreetMap) " +
-                    "ve yer adı (telefonun adres servisi) için gönderilir.",
+                    "ve yer adı (telefonun adres servisi) için gönderilir. Kur'an sesleri, dinlerken internetten indirilir.",
                 Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -22,7 +22,7 @@
 <body>
 
 <h1>Namazım Gizlilik Politikası</h1>
-<p class="date">Son güncelleme: 7 Aralık 2026</p>
+<p class="date">Son güncelleme: 16 Aralık 2026</p>
 
 <p>Bu sayfa, Android için <strong>Namazım</strong> namaz vakti uygulamasının hangi bilgilere eriştiğini, bunların
 nerede kaldığını ve hangilerinin telefonunuzdan dışarı çıktığını anlatır.</p>
@@ -34,6 +34,7 @@ nerede kaldığını ve hangilerinin telefonunuzdan dışarı çıktığını an
   <li>Hava durumu, yakındaki camiler ve yer adı gibi özellikler için <strong>konum bilginiz aşağıda sayılan dış
     hizmetlere gönderilir</strong>. En yakın caminin ana ekranda gösterilebilmesi için bu, ana ekran açıldığında
     kendiliğinden de olur.</li>
+  <li>Kur'an dinlediğinizde ses dosyaları internetten indirilir; bunun için konumunuz gönderilmez.</li>
   <li>Verileriniz satılmaz; reklam ya da profil çıkarma için kullanılmaz.</li>
 </ul>
 
@@ -42,6 +43,8 @@ nerede kaldığını ve hangilerinin telefonunuzdan dışarı çıktığını an
   <li>Seçtiğiniz yer (adı ve koordinatları) ve ayarlarınız</li>
   <li>Namaz takip kayıtlarınız, kaza namazı sayılarınız ve zikir sayılarınız</li>
   <li>Son indirilen hava tahmini</li>
+  <li>Kur'an'da kaldığınız yer, okuyucu ve görünüm seçiminiz</li>
+  <li>Dinlediğiniz ayetlerin ses dosyaları: en çok yaklaşık 300 MB, dolunca en eskileri silinir</li>
   <li>Bildirim, widget ve duvar kağıdının çalışması için gereken küçük kayıtlar</li>
 </ul>
 <p>Bunlar uygulamanın telefondaki kendi alanında durur. Telefonunuzda Android yedeklemesi açıksa, uygulama verileri
@@ -80,6 +83,14 @@ hesaplanır.</p>
     açtığınızda</dd>
 </dl>
 
+<h3>Kur'an dinleme</h3>
+<dl>
+  <dt>Kime</dt><dd>Islamic Network'ün ses sunucusu (cdn.islamic.network, alquran.cloud)</dd>
+  <dt>Ne gider</dt><dd>İstenen ses dosyasının adresi: hangi okuyucu ve hangi ayet. Konumunuz gönderilmez</dd>
+  <dt>Ne zaman</dt><dd>Siz dinlemeyi başlattığınızda ve dinleme sürdükçe. Daha önce dinlenip telefonda saklanan
+    ayetler için dosya yeniden indirilmez</dd>
+</dl>
+
 <h3>Yer adını bulma</h3>
 <dl>
   <dt>Kime</dt><dd>Android'in adres servisi (hizmeti telefonunuz sağlar; çoğu telefonda Google)</dd>
@@ -95,28 +106,29 @@ aramanın yapılacağı yerin koordinatlarıyla açar. “Ara” düğmesi telef
 uygulamalarda ve sitelerde onların gizlilik kuralları geçerlidir.</p>
 
 <h3>Bu hizmetler neyi görür?</h3>
-<p>İstekler şifreli bağlantıyla (HTTPS) gönderilir. Namazım'ın Open-Meteo ve Overpass'a yaptığı isteklere adınız,
-hesabınız ya da cihaz kimliğiniz eklenmez. Yine de her internet sunucusu gibi bu hizmetler IP adresinizi görür ve
+<p>İstekler şifreli bağlantıyla (HTTPS) gönderilir. Namazım'ın Open-Meteo, Overpass ve Islamic Network'e yaptığı
+isteklere adınız, hesabınız ya da cihaz kimliğiniz eklenmez. Yine de her internet sunucusu gibi bu hizmetler IP adresinizi görür ve
 istekleri kendi kurallarına göre kayda geçirebilir:</p>
 <ul>
   <li><a href="https://open-meteo.com/en/terms">Open-Meteo: koşullar ve gizlilik</a></li>
   <li><a href="https://overpass-api.de/">overpass-api.de</a>,
     <a href="https://overpass.openstreetmap.fr/">overpass.openstreetmap.fr</a>,
     <a href="https://overpass.kumi.systems/">overpass.kumi.systems</a></li>
+  <li><a href="https://alquran.cloud/terms-and-conditions">Islamic Network (alquran.cloud): koşullar ve gizlilik</a></li>
   <li><a href="https://policies.google.com/privacy">Google Gizlilik Politikası</a></li>
 </ul>
 
 <h2>İzinler ne için?</h2>
 <ul>
   <li><strong>Konum (yaklaşık ve tam):</strong> vakitler, hava durumu, kıble ve yakındaki camiler</li>
-  <li><strong>İnternet ve ağ durumu:</strong> hava durumu, şehir arama ve cami arama</li>
+  <li><strong>İnternet ve ağ durumu:</strong> hava durumu, şehir arama, cami arama ve Kur'an sesleri</li>
   <li><strong>Bildirim:</strong> vakit bildirimleri ve hatırlatmalar</li>
   <li><strong>Tam zamanlı alarm:</strong> bildirimlerin dakikasında gelmesi</li>
   <li><strong>Açılışta çalışma:</strong> telefon yeniden başlayınca bildirimlerin yeniden kurulması</li>
   <li><strong>Titreşim:</strong> zikirmatik ve bildirimler</li>
   <li><strong>Duvar kağıdı ayarlama:</strong> seçtiğiniz resmi duvar kağıdı yapma</li>
-  <li><strong>Uyanık tutma ve ön plan hizmeti:</strong> Android'in arka plan güncelleme kitaplığı (WorkManager)
-    ekler</li>
+  <li><strong>Uyanık tutma ve ön plan hizmeti:</strong> Kur'an'ın ekran kapalıyken de çalmayı sürdürmesi ve
+    widget ile duvar kağıdının arka planda güncellenmesi</li>
 </ul>
 
 <h2>Saklama ve silme</h2>

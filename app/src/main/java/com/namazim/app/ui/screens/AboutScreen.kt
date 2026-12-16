@@ -48,7 +48,8 @@ fun AboutScreen(onBack: () -> Unit) {
             Paragraph(
                 "İnternete yalnızca şunlar için bağlanılır: hava durumu ve şehir araması (Open-Meteo; konum yaklaşık " +
                     "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konumunuz tam olarak " +
-                    "gönderilir, ana ekran açıldığında da). Yer adını bulmak için Android'in adres servisi kullanılır.",
+                    "gönderilir, ana ekran açıldığında da) ve Kur'an dinlerken ses dosyaları (Islamic Network; hangi " +
+                    "ayetin istendiği gider, konum gitmez). Yer adını bulmak için Android'in adres servisi kullanılır.",
             )
             Paragraph(
                 "Yol tarifi ve \"Ara\" düğmeleri sizi Google Haritalar ya da telefon uygulamasına götürür; orada " +
@@ -67,9 +68,18 @@ fun AboutScreen(onBack: () -> Unit) {
             Line("Kur'an Arapça metni", "Kral Fehd Mushaf Basım Kompleksi, Hafs hattı · fawazahmed0/quran-api", onClick = {
                 browse(context, "https://github.com/fawazahmed0/quran-api")
             })
-            Line("Meal ve okunuş", "Diyanet İşleri meali · Tanzil.net (ticari olmayan kullanım)", onClick = {
+            Line("Ayet ve duaların meali, okunuş", "Diyanet İşleri meali · Tanzil.net (ticari olmayan kullanım)", onClick = {
                 browse(context, "https://tanzil.net/trans/")
             })
+            Line("Kur'an Dinle bölümünün meali", "Diyanet Vakfı meali · Tanzil.net (ticari olmayan kullanım)", onClick = {
+                browse(context, "https://tanzil.net/trans/")
+            })
+            Line(
+                "Kur'an sesleri",
+                "Islamic Network (alquran.cloud). Arapça okuyanlar adlarıyla seçilir; Türkçe meali okuyanın adını " +
+                    "kaynak vermiyor. Kayıtların hakları sahiplerindedir.",
+                onClick = { browse(context, "https://alquran.cloud/terms-and-conditions") },
+            )
             Line("Hadisler", "Nevevî (Kırk Hadis), Buhârî, Tirmizî, Ebû Dâvûd, İbn Mâce · fawazahmed0/hadith-api", onClick = {
                 browse(context, "https://github.com/fawazahmed0/hadith-api")
             })

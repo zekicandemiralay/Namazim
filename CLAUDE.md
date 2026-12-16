@@ -5,7 +5,10 @@ All UI text is Turkish; code and comments are English.
 
 ## Layout (app/src/main/java/com/namazim/app)
 - `core/` pure logic: Diyanet-method prayer times, vakit timeline, Hijri calendar, qibla
-- `data/` settings, prayer tracking (SQLite), location, bundled content
+- `data/` settings, prayer tracking (SQLite), location, bundled content (`Quran` reads `assets/quran/`)
+- `quran/` the listening section: `Recitation` (pure: which audio files, in what order), `PlaybackService`
+  (media3: background playback, on-device cache), `PlayerConnection` (the screens' hold on it), `QuranPrefs`
+  (its own file, not `Settings`: a settings change reschedules alarms and widgets)
 - `weather/` Open-Meteo; `WeatherGlyphs` is the one drawn icon set (app, widgets and wallpaper) - no emoji for weather
 - `notify/` alarm planning (`Planner` is pure), notifications, receivers, WorkManager refresh
 - `wallpaper/` `Backdrop` (a photo + sky mask), `Scene` (hour + weather), `SceneRenderer` (paints sky, light
@@ -39,6 +42,12 @@ before committing (sync can leave conflict copies or restore old files).
   changing a picture or the renderer, look at the contact sheets from the debug-only `.debug.PreviewActivity`.
 - The Arabic text is the King Fahd Complex's Hafs text (via quran-api), not Tanzil's; credit it as such.
   That copy puts a stray space between an open tanween and its letter; `tools/content.py` closes it (tested).
+- The Turkish recording reads the Diyanet Vakfı meal, so the listening section shows that one (tanzil `tr.vakfi`),
+  not the Diyanet İşleri meal of the ayets and duas. Ten pairs of verses share one meaning, which the recording
+  reads whole in both files: only the first is played (tested).
+- Audio is streamed from the Islamic Network's CDN and cached on the phone, never bundled. Their terms allow
+  personal and educational use; rights stay with the reciters and translators. No verse file carries the basmala
+  of its surah, so Fâtiha 1 is played first (not for surahs 1 and 9).
 - No Turkish case endings after clock times in UI strings ("15:22'te"): they depend on how the number is read.
 - Date and number formatting uses `Locale("tr","TR")`; keys and identifiers use `Locale.ROOT`.
 - `keystore/` is git-ignored and must never be committed or printed. Losing it means installed copies
@@ -55,5 +64,5 @@ Tag `vX.Y.Z` and push; `.github/workflows/build.yml` tests, signs and publishes 
 `KEYSTORE_BASE64` and `KEYSTORE_PASSWORD` repository secrets).
 
 ## Licences that limit use
-Tanzil's translations and Open-Meteo's free tier are for non-commercial use: the app must stay free
-and without ads, or those two must be replaced first.
+Tanzil's translations, Open-Meteo's free tier and the Qur'an recordings are for non-commercial use: the app must
+stay free and without ads, or those must be replaced first.

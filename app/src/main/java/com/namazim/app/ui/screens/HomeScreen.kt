@@ -130,6 +130,8 @@ fun HomeScreen(open: (String) -> Unit) {
 
         item { NearestMosqueCard(settings.place) { open("camiler") } }
 
+        item { QuranCard { open("kuran") } }
+
         item {
             Card(
                 Modifier.fillMaxWidth().padding(horizontal = 16.dp),

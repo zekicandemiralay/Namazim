@@ -9,12 +9,14 @@ import com.namazim.app.data.SettingsStore
 import com.namazim.app.data.Tracker
 import com.namazim.app.notify.Notifier
 import com.namazim.app.notify.RefreshWorker
+import com.namazim.app.quran.QuranPrefs
 import com.namazim.app.weather.WeatherRepository
 
 class NamazimApp : Application() {
     val settings by lazy { SettingsStore(this) }
     val tracker by lazy { Tracker(this) }
     val weather by lazy { WeatherRepository(this) }
+    val quran by lazy { QuranPrefs(this) }
 
     private var timelineKey: Any? = null
     private var timelineValue: Timeline? = null

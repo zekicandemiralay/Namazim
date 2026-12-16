@@ -37,6 +37,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -67,10 +68,11 @@ private fun TextCard(content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun Arabic(text: String, scale: Float) {
+internal fun Arabic(text: String, scale: Float, color: Color = Color.Unspecified) {
     Text(
         text,
         Modifier.fillMaxWidth(),
+        color = color,
         style = TextStyle(textDirection = TextDirection.Rtl),
         textAlign = TextAlign.Start,
         fontSize = (24 * scale).sp,

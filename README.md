@@ -15,6 +15,9 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Hava durumu:** saatlik ve 10 günlük, hava kalitesi; her vaktin yanında o vakitteki hava ve sıcaklık.
 - **Kilit ekranında vakit bilgisi:** sıradaki ezan, hava durumu ve günün vakitleri duvar kağıdının üzerinde, yalnızca
   kilit ekranında; ana ekran widget'lara kalır (üst, orta ya da alt; kapatılabilir).
+- **Kur'an Dinle:** Kur'an'ın tamamı, Arapça ve Türkçe. Arapça tilavet (beş okuyucu) ya da Türkçe meal sesi; diğer
+  dildeki metin yanında görünür (kapatılabilir). Sure, cüz ya da ayet seçilir, kalınan yerden devam edilir; ekran
+  kapalıyken de çalar, sıradaki sureye geçer. Ses internetten gelir, dinlenenler telefonda saklanır.
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
   Kur'an'dan dualar; 400'den fazla ayet ve 270 kadar hadis (Nevevî'nin Kırk Hadis'i, Buhârî, Tirmizî, Ebû Dâvûd,
   İbn Mâce): her gün yenisi, sabah, akşam ve cuma için uygun olanlar.
@@ -62,6 +65,8 @@ yüklü uygulamalar güncellenemez. GitHub'da sürüm çıkarmak için depo ayar
 | İçerik | Kaynak |
 |---|---|
 | Okunuş ve meal (Diyanet İşleri) | [tanzil.net](https://tanzil.net) — meal ticari olmayan kullanım içindir |
+| Kur'an Dinle bölümünün meali (Diyanet Vakfı) | [tanzil.net](https://tanzil.net/trans/tr.vakfi) — ticari olmayan kullanım |
+| Kur'an sesleri | [Islamic Network](https://alquran.cloud/cdn) sunucusundan akıtılır, uygulamaya gömülü değildir. [Koşulları](https://alquran.cloud/terms-and-conditions) kişisel ve eğitim amaçlı kullanıma izin verir; kayıtların hakları okuyanların ve çevirenlerindir. Türkçe meali okuyanın adı kaynakta yok |
 | Arapça metin (Hafs) | Kral Fehd Mushaf Basım Kompleksi metni, [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden |
 | Hadisler (Nevevî, Buhârî, Tirmizî, Ebû Dâvûd, İbn Mâce) | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) — kaynak, Nevevî dışında çevirmenin adını vermiyor ve yazım hataları var; metinler değiştirilmeden gösterilir |
 | Hava durumu | [Open-Meteo](https://open-meteo.com) (CC BY 4.0, ücretsiz katman ticari olmayan kullanım) |
