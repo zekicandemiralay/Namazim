@@ -39,7 +39,8 @@ yazılıdır ([docs/privacy.html](docs/privacy.html)).
 
 APK dosyasını telefona indirip açın. Android ilk seferde “bilinmeyen uygulama yükleme” izni ister.
 
-İlk açılışta konum (ya da il) seçin ve bildirimlere izin verin. Bazı telefonlar (Xiaomi, Huawei, Samsung vb.)
+İlk açılışta konum (ya da il) seçin, bildirimlere izin verin, ezan sesini seçin (varsayılan: telefonun bildirim sesi) ve
+arka planı seçin (varsayılan: ana ve kilit ekranı için canlı duvar kağıdı; sistem son onayı ister). Bazı telefonlar (Xiaomi, Huawei, Samsung vb.)
 arka plandaki uygulamaları kısıtlar: bildirimler gecikiyorsa **Ayarlar → Pil kısıtlaması** adımını uygulayın.
 
 ## Geliştirme

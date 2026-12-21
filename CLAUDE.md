@@ -68,6 +68,9 @@ before committing (sync can leave conflict copies or restore old files).
   of its surah, so Fâtiha 1 is played first (not for surahs 1 and 9).
 - No Turkish case endings after clock times in UI strings ("15:22'te"): they depend on how the number is read.
 - Date and number formatting uses `Locale("tr","TR")`; keys and identifiers use `Locale.ROOT`.
+- First run (`Onboarding`): welcome, place, notifications, ezan voice (default: the phone's notification sound), and
+  background (default: the live wallpaper for home and lock screen; Android makes the owner confirm it in its own
+  screen, so the choice is saved before and the picker is opened after). Owner's request, 2026-12-22.
 - `keystore/` is git-ignored and must never be committed or printed. Losing it means installed copies
   can't be updated.
 - `docs/privacy.html` is the published privacy policy (GitHub Pages, from `main`). Change it, the

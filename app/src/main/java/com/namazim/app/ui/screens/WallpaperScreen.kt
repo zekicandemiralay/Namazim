@@ -71,7 +71,7 @@ private fun isLive(context: Context): Boolean =
     WallpaperManager.getInstance(context).wallpaperInfo?.component ==
         ComponentName(context, NamazimWallpaperService::class.java)
 
-private fun openLivePicker(context: Context) {
+internal fun openLivePicker(context: Context) {
     val direct = Intent(WallpaperManager.ACTION_CHANGE_LIVE_WALLPAPER)
         .putExtra(WallpaperManager.EXTRA_LIVE_WALLPAPER_COMPONENT, ComponentName(context, NamazimWallpaperService::class.java))
     runCatching { context.startActivity(direct) }
