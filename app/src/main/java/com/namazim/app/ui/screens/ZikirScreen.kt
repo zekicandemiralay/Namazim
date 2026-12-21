@@ -19,9 +19,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Refresh
@@ -32,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconToggleButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -158,7 +161,6 @@ fun ZikirScreen() {
                     tint = if (vibrate) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
                 )
             }
-            IconButton(onClick = { confirmReset = true }) { Icon(Icons.Filled.Refresh, "Sıfırla") }
         },
     ) { padding ->
         Column(
@@ -234,6 +236,18 @@ fun ZikirScreen() {
             }
 
             Spacer(Modifier.height(20.dp))
+            // A word beside the icon: a bare "refresh" arrow in the corner is not understood.
+            FilledTonalButton(
+                onClick = { confirmReset = true },
+                enabled = count > 0,
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 32.dp).height(60.dp),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Icon(Icons.Filled.Refresh, null)
+                Spacer(Modifier.width(10.dp))
+                Text("Sayacı sıfırla (baştan başla)", style = MaterialTheme.typography.titleMedium)
+            }
+            Spacer(Modifier.height(16.dp))
             Text("Bugün toplam: $today", style = MaterialTheme.typography.bodyLarge)
             Text(
                 "Ses tuşlarıyla da sayabilirsiniz.",
@@ -248,13 +262,13 @@ fun ZikirScreen() {
         AlertDialog(
             onDismissRequest = { confirmReset = false },
             title = { Text("Sayaç sıfırlansın mı?") },
-            text = { Text("${zikir.title}: $count") },
+            text = { Text("${zikir.title}: sayaç şu an $count. Sıfırlarsanız tekrar 0'dan başlar.") },
             confirmButton = {
                 TextButton(onClick = {
                     count = 0
                     store.setCount(zikir.id, 0)
                     confirmReset = false
-                }) { Text("Sıfırla") }
+                }) { Text("Evet, sıfırla") }
             },
             dismissButton = { TextButton(onClick = { confirmReset = false }) { Text("Vazgeç") } },
         )
