@@ -23,7 +23,7 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Hava durumu:** saatlik ve 10 günlük, hava kalitesi; her vaktin yanında o vakitteki hava ve sıcaklık.
 - **Kilit ekranında vakit bilgisi:** sıradaki ezan, hava durumu ve günün vakitleri duvar kağıdının üzerinde, yalnızca
   kilit ekranında; ana ekran widget'lara kalır (üst, orta ya da alt; kapatılabilir).
-- **Kur'an Dinle:** Kur'an'ın tamamı, Arapça ve Türkçe. Arapça tilavet (on beş okuma: Mişari Afasi, Husarî, Abdulbâsit, Sudeys, Minşâvî, Muaykılî ve diğerleri) ya da Türkçe meal sesi; diğer
+- **Kur'an Dinle:** Kur'an'ın tamamı, Arapça ve Türkçe. Arapça tilavet (on beş okuma: Mişari Afasi, Husarî, Abdulbâsit, Sudeys, Minşâvî, Muaykılî ve diğerleri; 1×, 1,25×, 1,5× ya da 2× hızda, ses tonu değişmeden) ya da Türkçe meal sesi; diğer
   dildeki metin yanında görünür (kapatılabilir). Sure, cüz ya da ayet seçilir, kalınan yerden devam edilir; ekran
   kapalıyken de çalar, sıradaki sureye geçer. Ses internetten gelir, dinlenenler telefonda saklanır.
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,

@@ -3,6 +3,10 @@ package com.namazim.app
 import com.namazim.app.data.QuranIndex
 import com.namazim.app.data.SuraText
 import com.namazim.app.data.VerseRef
+import com.namazim.app.quran.QuranChoices
+import com.namazim.app.quran.SPEEDS
+import com.namazim.app.quran.Voice
+import com.namazim.app.quran.speedTitle
 import com.namazim.app.quran.RECITERS
 import com.namazim.app.quran.Recitation
 import com.namazim.app.quran.TURKISH_READING
@@ -132,6 +136,18 @@ class QuranTest {
         assertEquals(RECITERS.first(), reciterOf("someone.unknown"))
         assertEquals("Mishary Alafasy\nKuveyt", RECITERS.first().listLabel())
         assertEquals("Türkçe meal", TURKISH_READING.listLabel())
+    }
+
+    @Test
+    fun theArabicRecitationCanBeSpedUpButTheTurkishReadingCannot() {
+        assertEquals(listOf(1f, 1.25f, 1.5f, 2f), SPEEDS)
+        assertEquals(listOf("1×", "1,25×", "1,5×", "2×"), SPEEDS.map(::speedTitle))
+        val fast = QuranChoices(speed = 1.5f)
+        assertEquals(1.5f, fast.playSpeed, 0f)
+        assertEquals(1f, fast.copy(voice = Voice.TURKISH).playSpeed, 0f)
+        // Coming back to Arabic gives the speed back.
+        assertEquals(1.5f, fast.copy(voice = Voice.TURKISH).copy(voice = Voice.ARABIC).playSpeed, 0f)
+        assertEquals(1f, QuranChoices().playSpeed, 0f)
     }
 
     @Test

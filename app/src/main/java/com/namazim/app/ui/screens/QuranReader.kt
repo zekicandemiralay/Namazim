@@ -28,12 +28,16 @@ import androidx.compose.material.icons.filled.SkipPrevious
 import androidx.compose.material.icons.filled.TextDecrease
 import androidx.compose.material.icons.filled.TextIncrease
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +57,8 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -69,11 +75,13 @@ import com.namazim.app.data.VerseRef
 import com.namazim.app.quran.Playing
 import com.namazim.app.quran.QuranChoices
 import com.namazim.app.quran.Recitation
+import com.namazim.app.quran.SPEEDS
 import com.namazim.app.quran.TURKISH_READING
 import com.namazim.app.quran.Track
 import com.namazim.app.quran.Voice
 import com.namazim.app.quran.choose
 import com.namazim.app.quran.listen
+import com.namazim.app.quran.speedTitle
 import com.namazim.app.quran.rememberPlayer
 import com.namazim.app.quran.toggle
 import com.namazim.app.ui.Page
@@ -199,6 +207,8 @@ fun QuranReader(sura: Int?, verse: Int?, onBack: () -> Unit) {
             PlayerBar(
                 index,
                 state,
+                speed = choices.speed.takeIf { choices.voice == Voice.ARABIC },
+                onSpeed = { speed -> prefs.choose(context, player) { it.copy(speed = speed) } },
                 onPrevious = { player?.seekToPreviousMediaItem() },
                 onNext = { player?.seekToNextMediaItem() },
                 onPlay = {
@@ -396,7 +406,15 @@ private fun Verse(
 
 /** Back a verse, play or pause, on a verse; and what is being heard. */
 @Composable
-private fun PlayerBar(index: QuranIndex, state: Playing, onPrevious: () -> Unit, onNext: () -> Unit, onPlay: () -> Unit) {
+private fun PlayerBar(
+    index: QuranIndex,
+    state: Playing,
+    speed: Float?,
+    onSpeed: (Float) -> Unit,
+    onPrevious: () -> Unit,
+    onNext: () -> Unit,
+    onPlay: () -> Unit,
+) {
     val track = state.track
     Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -419,6 +437,23 @@ private fun PlayerBar(index: QuranIndex, state: Playing, onPrevious: () -> Unit,
                 Spacer(Modifier.width(16.dp))
                 IconButton(onClick = onNext, enabled = state.hasNext) { Icon(Icons.Filled.SkipNext, "Sonraki ayet") }
             }
+            if (speed != null) SpeedBar(speed, onSpeed)
+        }
+    }
+}
+
+/** How fast the Arabic recitation goes. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SpeedBar(speed: Float, onSpeed: (Float) -> Unit) {
+    SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 2.dp)) {
+        SPEEDS.forEachIndexed { i, option ->
+            SegmentedButton(
+                selected = option == speed,
+                onClick = { onSpeed(option) },
+                shape = SegmentedButtonDefaults.itemShape(i, SPEEDS.size),
+                modifier = Modifier.semantics { contentDescription = "Hız ${speedTitle(option)}" },
+            ) { Text(speedTitle(option)) }
         }
     }
 }

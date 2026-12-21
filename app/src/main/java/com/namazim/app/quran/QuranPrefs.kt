@@ -8,6 +8,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 
+/** The speeds on offer for the Arabic recitation; the pitch stays as it is. */
+val SPEEDS = listOf(1f, 1.25f, 1.5f, 2f)
+
+/** "1×", "1,25×": how a speed is written on the buttons. */
+fun speedTitle(speed: Float): String =
+    (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString().replace('.', ',')) + "×"
+
 data class QuranChoices(
     val voice: Voice = Voice.ARABIC,
     /** The Arabic reciter. */
@@ -17,11 +24,16 @@ data class QuranChoices(
     /** The Arabic beside the meaning while listening in Turkish. */
     val showArabic: Boolean = true,
     val textScale: Float = 1f,
+    /** How fast the Arabic recitation is played; the Turkish reading always goes at its own pace. */
+    val speed: Float = 1f,
     /** Where listening last was. */
     val last: VerseRef? = null,
 ) {
     /** The recording that goes with the chosen language. */
     val reciter: Reciter get() = if (voice == Voice.TURKISH) TURKISH_READING else reciterOf(reciterId)
+
+    /** The speed the player is set to for the chosen language. */
+    val playSpeed: Float get() = if (voice == Voice.ARABIC) speed else 1f
 
     /** Whether the language that is not read aloud is on the screen. */
     val showOther: Boolean get() = if (voice == Voice.TURKISH) showArabic else showMeaning
@@ -47,6 +59,7 @@ class QuranPrefs(context: Context) {
             .putBoolean("showMeaning", next.showMeaning)
             .putBoolean("showArabic", next.showArabic)
             .putFloat("textScale", next.textScale)
+            .putFloat("speed", next.speed)
             .putInt("sura", next.last?.sura ?: 0)
             .putInt("verse", next.last?.verse ?: 0)
             .apply()
@@ -63,6 +76,7 @@ class QuranPrefs(context: Context) {
             showMeaning = prefs.getBoolean("showMeaning", d.showMeaning),
             showArabic = prefs.getBoolean("showArabic", d.showArabic),
             textScale = prefs.getFloat("textScale", d.textScale),
+            speed = prefs.getFloat("speed", d.speed).takeIf { it in SPEEDS } ?: d.speed,
             last = if (sura in 1..114 && verse >= 1) VerseRef(sura, verse) else null,
         )
     }

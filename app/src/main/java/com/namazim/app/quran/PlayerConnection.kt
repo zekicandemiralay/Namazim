@@ -93,6 +93,7 @@ fun MediaController.listen(reciter: Reciter, text: SuraText, sura: Int, verse: I
 /** Stores a choice about the voice and, when something is lined up, carries on from the same verse in it. */
 fun QuranPrefs.choose(context: Context, player: MediaController?, change: (QuranChoices) -> QuranChoices) {
     update(change)
+    player?.takeIf { it.isCommandAvailable(Player.COMMAND_SET_SPEED_AND_PITCH) }?.setPlaybackSpeed(value.playSpeed)
     val track = player?.currentMediaItem?.let { Track.parse(it.mediaId) } ?: return
     val reciter = value.reciter
     if (reciter != track.reciter) {

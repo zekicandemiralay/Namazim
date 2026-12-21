@@ -56,6 +56,8 @@ class PlaybackService : MediaSessionService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
+        // The speed chosen last time; the screens change it while it plays.
+        player.setPlaybackSpeed(app.quran.value.playSpeed)
         player.addListener(object : Player.Listener {
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 val track = mediaItem?.let { Track.parse(it.mediaId) } ?: return
