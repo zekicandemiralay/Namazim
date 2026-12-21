@@ -38,6 +38,9 @@ enum class WallpaperMode { NONE, STILL, LIVE }
 
 enum class WallpaperTarget(val title: String) { HOME("Ana ekran"), LOCK("Kilit ekranı"), BOTH("İkisi de") }
 
+/** AUTO: the picture changes every day, all of them in turn. FIXED: always the one the person chose. */
+enum class BackdropMode { AUTO, FIXED }
+
 /** How much larger than the phone's own setting the app writes. */
 enum class TextSize(val title: String, private val factor: Float) {
     NORMAL("Normal", 1f), LARGE("Büyük", 1.15f), LARGEST("Çok büyük", 1.3f);
@@ -67,8 +70,10 @@ data class Settings(
     val widgetStyle: WidgetStyle = WidgetStyle.GLASS,
     val wallpaperMode: WallpaperMode = WallpaperMode.NONE,
     val wallpaperTarget: WallpaperTarget = WallpaperTarget.BOTH,
-    /** The picture that stays behind everything; hour and weather are painted onto it. */
+    /** The picture that stays behind everything all day; hour and weather are painted onto it. */
     val backdrop: String = "ortakoy",
+    /** Whether [backdrop] is used, or each day brings the next picture. */
+    val backdropMode: BackdropMode = BackdropMode.AUTO,
     /** Draw rain, snow, fog and stars over the photo. */
     val wallpaperEffects: Boolean = true,
     /** Show the next ezan, the weather and the day's times on the wallpaper. */
@@ -118,6 +123,7 @@ class SettingsStore(context: Context) {
             wallpaperTarget = enumOrNull<WallpaperTarget>(prefs.getString("wallpaperTarget", null))
                 ?: d.wallpaperTarget,
             backdrop = prefs.getString("backdrop", null) ?: d.backdrop,
+            backdropMode = backdropModeFrom(prefs.getString("backdropMode", null), prefs.getString("backdrop", null)),
             wallpaperEffects = prefs.getBoolean("wallpaperEffects", d.wallpaperEffects),
             wallpaperOverlay = prefs.getBoolean("wallpaperOverlay", d.wallpaperOverlay),
             // Not "overlayPosition": that was chosen while the panel was on the home screen too.
@@ -146,6 +152,7 @@ class SettingsStore(context: Context) {
         e.putString("wallpaperMode", s.wallpaperMode.name)
         e.putString("wallpaperTarget", s.wallpaperTarget.name)
         e.putString("backdrop", s.backdrop)
+        e.putString("backdropMode", s.backdropMode.name)
         e.putBoolean("wallpaperEffects", s.wallpaperEffects)
         e.putBoolean("wallpaperOverlay", s.wallpaperOverlay)
         e.putString("lockPanelPosition", s.overlayPosition.name)
@@ -168,6 +175,16 @@ class SettingsStore(context: Context) {
             o.optBoolean("device"), o.optString("zone"),
         )
     }.getOrNull()
+}
+
+/**
+ * Before the daily change existed the picture was always the person's own choice: one other than the starting
+ * picture was chosen by hand, so it stays fixed. (Those who kept the starting one move to the daily change.)
+ */
+fun backdropModeFrom(storedMode: String?, storedBackdrop: String?): BackdropMode {
+    enumOrNull<BackdropMode>(storedMode)?.let { return it }
+    val d = Settings()
+    return if (storedBackdrop != null && storedBackdrop != d.backdrop) BackdropMode.FIXED else d.backdropMode
 }
 
 inline fun <reified T : Enum<T>> enumOrNull(name: String?): T? = enumValues<T>().firstOrNull { it.name == name }

@@ -11,6 +11,7 @@ import com.namazim.app.data.Content
 import com.namazim.app.data.Settings
 import com.namazim.app.data.WallpaperMode
 import com.namazim.app.data.WallpaperTarget
+import java.time.Instant
 import kotlin.math.max
 
 /** What should be on screen now: the chosen picture, the conditions to paint on it, and the panel if wanted. */
@@ -27,7 +28,8 @@ object Wallpapers {
         val forecast = app.weather.cached(settings.place)
         val scene = Scene.of(Scene.slotAt(now, timeline), forecast, now)
         val overlay = if (settings.wallpaperOverlay) Overlays.build(timeline, forecast, now) else null
-        return Current(scene, Content.backdrop(context, settings.backdrop), overlay)
+        val today = Instant.ofEpochMilli(now).atZone(timeline.zone).toLocalDate()
+        return Current(scene, Content.backdropOn(context, settings, today), overlay)
     }
 
     fun screenSize(context: Context): Pair<Int, Int> {

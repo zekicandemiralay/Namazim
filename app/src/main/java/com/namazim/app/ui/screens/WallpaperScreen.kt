@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.namazim.app.app
+import com.namazim.app.data.BackdropMode
 import com.namazim.app.data.Content
 import com.namazim.app.data.WallpaperMode
 import com.namazim.app.data.WallpaperTarget
@@ -142,15 +143,41 @@ fun WallpaperScreen(onBack: () -> Unit) {
 
         Text("Resim", style = MaterialTheme.typography.titleMedium)
         Text(
-            "Seçtiğiniz resim hep kalır; saate ve havaya göre yalnızca gökyüzü, ışık ve yağış değişir.",
+            "Bir gün boyunca resim aynı kalır; saate ve havaya göre yalnızca gökyüzü, ışık ve yağış değişir.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            backdrops.forEach { item ->
-                Thumbnail(item, scene, settings.wallpaperEffects, item.id == current.backdrop.id, Modifier.weight(1f)) {
-                    app.settings.update { it.copy(backdrop = item.id) }
-                    if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")
+        fun repaint() {
+            if (settings.wallpaperMode == WallpaperMode.STILL) applyNow("Duvar kağıdı güncellendi.")
+        }
+        ModeLine(
+            "Her gün başka bir resim",
+            "Her gün sıradaki resim gelir; hepsi sırayla görünür. Bugün: ${current.backdrop.title}",
+            settings.backdropMode == BackdropMode.AUTO,
+        ) {
+            app.settings.update { it.copy(backdropMode = BackdropMode.AUTO) }
+            repaint()
+        }
+        ModeLine(
+            "Hep aynı resim",
+            "Aşağıdan seçtiğiniz resim hep kalır.",
+            settings.backdropMode == BackdropMode.FIXED,
+        ) {
+            // Starts with what is on screen, so that nothing jumps.
+            app.settings.update { it.copy(backdropMode = BackdropMode.FIXED, backdrop = current.backdrop.id) }
+            repaint()
+        }
+        if (settings.backdropMode == BackdropMode.FIXED) {
+            backdrops.chunked(3).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { item ->
+                        Thumbnail(item, scene, settings.wallpaperEffects, item.id == current.backdrop.id, Modifier.weight(1f)) {
+                            app.settings.update { it.copy(backdrop = item.id) }
+                            repaint()
+                        }
+                    }
+                    // A last, shorter row keeps the same width of picture.
+                    repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
         }
@@ -299,8 +326,8 @@ private fun Thumbnail(
             backdrop.title,
             Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Color(0x99000000)).padding(4.dp),
             color = Color.White,
-            fontSize = 10.sp,
-            lineHeight = 12.sp,
+            fontSize = 11.sp,
+            lineHeight = 13.sp,
             minLines = 2,
             maxLines = 2,
         )

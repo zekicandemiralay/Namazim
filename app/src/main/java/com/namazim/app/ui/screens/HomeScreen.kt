@@ -90,6 +90,7 @@ import com.namazim.app.ui.rememberNow
 import com.namazim.app.wallpaper.Scene
 import com.namazim.app.widget.readingFor
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 
@@ -416,7 +417,8 @@ private fun Hero(now: Long, timeline: Timeline, moment: Moment, open: (String) -
 
     // The same picture, hour and weather as the wallpaper.
     val scene = Scene.of(Scene.slotAt(now, timeline), weather, now)
-    val backdrop = remember(settings.backdrop) { Content.backdrop(context, settings.backdrop) }
+    val today = Instant.ofEpochMilli(now).atZone(timeline.zone).toLocalDate()
+    val backdrop = remember(settings.backdrop, settings.backdropMode, today) { Content.backdropOn(context, settings, today) }
     val outline = TextStyle(shadow = Shadow(Color(0x99000000), blurRadius = 12f))
     LightStatusIcons()
 

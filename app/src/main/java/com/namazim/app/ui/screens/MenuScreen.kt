@@ -47,7 +47,7 @@ fun MenuScreen(open: (String) -> Unit) {
         }
         Section {
             Entry(Icons.Filled.Share, "Tebrik Kartı", "Cuma ve kandil mesajını resim olarak gönderin") { open("kart") }
-            Entry(Icons.Filled.Wallpaper, "Arka Plan", "Hava ve saate göre değişen manzaralar") { open("arkaplan") }
+            Entry(Icons.Filled.Wallpaper, "Arka Plan", "Her gün başka bir cami; hava ve saate göre değişen manzara") { open("arkaplan") }
         }
         Section {
             Entry(Icons.Filled.AutoStories, "Dualar", "Sabah duaları ve Kur'an'dan dualar") { open("dua") }

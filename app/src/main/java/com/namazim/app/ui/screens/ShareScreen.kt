@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -40,6 +41,7 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +57,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.namazim.app.app
 import com.namazim.app.core.Hijri
@@ -131,7 +134,8 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
                 ?: hadiths.indexOf(Content.pick(hadiths.filter { it.text.length <= HADIS_LIMIT }, { it.occasion }, today.toEpochDay(), occasion)),
         )
     }
-    var picture by rememberSaveable { mutableStateOf(app.settings.value.backdrop) }
+    // Starts with the picture the app shows today.
+    var picture by rememberSaveable { mutableStateOf(Content.backdropOn(context, app.settings.value, today).id) }
     var arabic by rememberSaveable { mutableStateOf(true) }
 
     fun another() {
@@ -222,7 +226,14 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
             }
 
             Heading("Resim")
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            // Opens with the chosen picture in view.
+            val pictures = rememberScrollState()
+            val density = LocalDensity.current
+            LaunchedEffect(Unit) {
+                val at = backdrops.indexOfFirst { it.id == picture }.coerceAtLeast(0)
+                pictures.scrollTo(with(density) { (at * 94 - 24).coerceAtLeast(0).dp.roundToPx() })
+            }
+            Row(Modifier.fillMaxWidth().horizontalScroll(pictures), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 backdrops.forEach { option ->
                     val thumb = remember(option.id) {
                         val small = BitmapFactory.Options().apply { inSampleSize = 12 }
@@ -233,7 +244,7 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
                         thumb,
                         option.title,
                         Modifier
-                            .weight(1f)
+                            .width(84.dp)
                             .aspectRatio(0.75f)
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceVariant)
@@ -247,6 +258,7 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
                     )
                 }
             }
+            Text(backdrop.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // For those who would rather not send a picture.
             TextButton(onClick = { Share.text(context, listOfNotNull(card.heading, card.arabic, card.text, "(${card.ref})").joinToString("\n\n")) }) {
                 Text("Yalnızca yazı olarak gönder")

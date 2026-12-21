@@ -40,8 +40,12 @@ before committing (sync can leave conflict copies or restore old files).
   whole source entry first: a printed commentary can quote sayings that are not that book's. No verses of
   prostration (secde ayeti) among the ayets.
 - Prayer times must stay within one minute of Diyanet's tables (`PrayerCalcTest`).
-- The background is ONE constant, good-looking photo per choice. Weather and time of day are painted onto
-  it; never swap photos to show conditions (owner's requirement).
+- The background is ONE constant, good-looking photo at a time. Weather and time of day are painted onto
+  it; never swap photos to show conditions (owner's requirement). Which photo it is: by default the app moves on
+  to the next one each day (`BackdropMode.AUTO`, `Content.pickBackdrop`: every photo once per cycle, neighbouring
+  days far apart), or the owner's own pick stays (`FIXED`, "Hep aynı resim"). Owner asked for the daily change
+  as the default on 2026-12-21. Anything that shows "the" picture must go through `Content.backdropOn`.
+  The photos are mosques and holy places, most of them in Turkey (owner's wish).
 - Pictures: only freely licensed Wikimedia Commons photos. Each is described by hand in `tools/scenes.json`
   (sky-mask rules, water, night lights) and built by `tools/scenes.py`, which refuses other licences. After
   changing a picture or the renderer, look at the contact sheets from the debug-only `.debug.PreviewActivity`.

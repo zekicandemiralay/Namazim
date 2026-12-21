@@ -55,6 +55,7 @@ import com.namazim.app.wallpaper.Scene
 import com.namazim.app.weather.Forecast
 import com.namazim.app.weather.WeatherCodes
 import kotlinx.coroutines.launch
+import java.time.Instant
 import java.time.LocalDate
 
 @Composable
@@ -79,8 +80,10 @@ fun WeatherScreen(onBack: () -> Unit, open: (String) -> Unit) {
 
     // The same picture as the wallpaper, under this hour's weather.
     val context = LocalContext.current
-    val scene = Scene.of(Scene.slotAt(now, app.timeline(settings)), forecast, now)
-    val backdrop = remember(settings.backdrop) { Content.backdrop(context, settings.backdrop) }
+    val timeline = app.timeline(settings)
+    val scene = Scene.of(Scene.slotAt(now, timeline), forecast, now)
+    val today = Instant.ofEpochMilli(now).atZone(timeline.zone).toLocalDate()
+    val backdrop = remember(settings.backdrop, settings.backdropMode, today) { Content.backdropOn(context, settings, today) }
 
     LightStatusIcons()
     Box(Modifier.fillMaxSize().background(Color(0xFF14202E))) {

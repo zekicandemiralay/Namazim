@@ -6,12 +6,14 @@ import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
 import com.namazim.app.core.VakitEvent
+import com.namazim.app.data.BackdropMode
 import com.namazim.app.data.Content
 import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.Occasion
 import com.namazim.app.data.PrayerStatus
 import com.namazim.app.data.Settings
 import com.namazim.app.data.Tracker
+import com.namazim.app.data.backdropModeFrom
 import com.namazim.app.notify.AlarmType
 import com.namazim.app.notify.Planner
 import com.namazim.app.ui.Format
@@ -33,6 +35,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -287,6 +290,45 @@ class SceneTest {
             assertTrue(picture.id, picture.artist.isNotBlank() && picture.license.isNotBlank() && picture.source.startsWith("https://"))
             assertTrue(picture.id, picture.horizon in 0.2f..1f && picture.focusY in 0f..1f)
         }
+    }
+
+    private fun dayPicture(epochDay: Long, mode: BackdropMode = BackdropMode.AUTO, chosen: String = "") =
+        Content.pickBackdrop(backdrops, chosen, mode, epochDay).id
+
+    @Test
+    fun theDailyPictureShowsEveryPictureOnceBeforeAnyComesBack() {
+        val size = backdrops.size
+        assertTrue("a good many to turn through", size >= 12)
+        for (start in listOf(0L, 20_800L, 21_001L)) {
+            val cycle = (0 until size).map { dayPicture(start + it) }
+            assertEquals(backdrops.map { it.id }.toSet(), cycle.toSet())
+            assertEquals(cycle, (0 until size).map { dayPicture(start + size + it) })
+        }
+    }
+
+    @Test
+    fun neighbouringDaysShowDifferentPictures() {
+        for (day in 20_800L until 20_800L + 3 * backdrops.size) assertNotEquals(dayPicture(day), dayPicture(day + 1))
+    }
+
+    @Test
+    fun aChosenPictureStaysWhateverTheDay() {
+        val chosen = backdrops.last().id
+        for (day in 20_800L..20_830L) assertEquals(chosen, dayPicture(day, BackdropMode.FIXED, chosen))
+        assertEquals(backdrops.first().id, dayPicture(20_800L, BackdropMode.FIXED, "no-such-picture"))
+    }
+
+    @Test
+    fun theDailyChangeIsTheDefaultAndAnEarlierChoiceStays() {
+        assertEquals(BackdropMode.AUTO, Settings().backdropMode)
+        assertEquals(BackdropMode.AUTO, backdropModeFrom(null, null))
+        // Kept the starting picture: moves to the daily change. Picked another by hand: keeps it.
+        assertEquals(BackdropMode.AUTO, backdropModeFrom(null, Settings().backdrop))
+        assertEquals(BackdropMode.FIXED, backdropModeFrom(null, "putra"))
+        // Once the mode is stored, it decides.
+        assertEquals(BackdropMode.FIXED, backdropModeFrom("FIXED", Settings().backdrop))
+        assertEquals(BackdropMode.AUTO, backdropModeFrom("AUTO", "putra"))
+        assertEquals(BackdropMode.AUTO, backdropModeFrom("nonsense", null))
     }
 }
 

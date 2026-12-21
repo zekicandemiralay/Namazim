@@ -4,6 +4,7 @@ import android.content.Context
 import com.namazim.app.wallpaper.Backdrop
 import org.json.JSONArray
 import org.json.JSONObject
+import java.time.LocalDate
 
 /** When a reading fits best; most have no particular time. */
 enum class Occasion { MORNING, NIGHT, FRIDAY }
@@ -75,6 +76,18 @@ object Content {
     fun backdrops(context: Context): List<Backdrop> = load(context, "scenes.json", Backdrop::parse)
 
     fun backdrop(context: Context, id: String): Backdrop = backdrops(context).let { all -> all.firstOrNull { it.id == id } ?: all.first() }
+
+    /** The picture to show on [date]: the person's own, or in [BackdropMode.AUTO] the day's. */
+    fun backdropOn(context: Context, settings: Settings, date: LocalDate): Backdrop =
+        pickBackdrop(backdrops(context), settings.backdrop, settings.backdropMode, date.toEpochDay())
+
+    /** [all] in the order shown; the first is the starting picture. Pure, so that it can be tested. */
+    fun pickBackdrop(all: List<Backdrop>, chosen: String, mode: BackdropMode, epochDay: Long): Backdrop =
+        if (mode == BackdropMode.AUTO) {
+            all[Math.floorMod(epochDay * stride(all.size), all.size.toLong()).toInt()]
+        } else {
+            all.firstOrNull { it.id == chosen } ?: all.first()
+        }
 
     fun provinces(context: Context): List<Province> = load(context, "iller.json") {
         Province(it.getString("name"), it.getDouble("lat"), it.getDouble("lon"))

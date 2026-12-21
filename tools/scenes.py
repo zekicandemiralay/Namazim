@@ -1,7 +1,9 @@
 """Builds the wallpaper scenes: one photo each that never changes, plus a mask of its sky so the
 app can paint the hour and the weather onto it.
 
-    python tools/scenes.py <download-cache-dir>
+    python tools/scenes.py <download-cache-dir> [id ...]
+
+With ids, only those pictures are made again; the others stay as they are in the app.
 
 Reads tools/scenes.json (hand-written per photo: which Wikimedia Commons file, how to tell its sky
 apart, where the water and the night lights are) and writes
@@ -76,7 +78,7 @@ def run(args, **kw):
 
 
 def dimensions(path):
-    probe = FFMPEG[: -len("ffmpeg.exe")] + "ffprobe.exe" if FFMPEG.endswith("ffmpeg.exe") else FFMPEG[: -len("ffmpeg")] + "ffprobe"
+    probe = os.path.join(os.path.dirname(FFMPEG), "ffprobe" + os.path.splitext(FFMPEG)[1])
     out = subprocess.run([probe, "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height",
                           "-of", "csv=p=0", path], check=True, capture_output=True, text=True).stdout.strip()
     w, h = out.split(",")[:2]
@@ -180,8 +182,15 @@ def main():
     scenes = json.load(open(os.path.join(ROOT, "tools", "scenes.json"), encoding="utf-8"))
     outdir = os.path.join(ASSETS, "scenes")
     os.makedirs(outdir, exist_ok=True)
+    only = set(sys.argv[2:])
+    manifest_path = os.path.join(ASSETS, "scenes.json")
+    kept = {e["id"]: e for e in json.load(open(manifest_path, encoding="utf-8"))} if only and os.path.exists(manifest_path) else {}
     manifest = []
     for s in scenes:
+        if only and s["id"] not in only:
+            if s["id"] in kept:
+                manifest.append(kept[s["id"]])
+            continue
         meta_file = os.path.join(cache, s["source"] + ".json")
         raw = os.path.join(cache, s["source"] + ".src.jpg")
         if os.path.exists(meta_file) and os.path.exists(raw):
@@ -211,7 +220,7 @@ def main():
         entry = {k: s[k] for k in ("id", "title", "focusY", "horizon", "sun", "moon") if k in s}
         entry.update({
             "water": s.get("water"), "floods": s.get("floods", []), "lamps": s.get("lamps", []),
-            "artist": meta["artist"] or "Bilinmiyor", "license": meta["license"],
+            "artist": re.sub(r"^User:", "", meta["artist"]) or "Bilinmiyor", "license": meta["license"],
             "licenseUrl": meta["licenseUrl"], "source": meta["page"],
         })
         manifest.append(entry)
