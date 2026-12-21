@@ -14,6 +14,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.namazim.app.BuildConfig
 import com.namazim.app.data.Content
+import com.namazim.app.notify.EZAN_VOICES
 import com.namazim.app.ui.Line
 import com.namazim.app.ui.ScrollPage
 import com.namazim.app.ui.Section
@@ -88,6 +89,15 @@ fun AboutScreen(onBack: () -> Unit) {
             Line("Yakındaki camiler", "© OpenStreetMap katkıda bulunanları (ODbL) · Overpass API", onClick = {
                 browse(context, "https://www.openstreetmap.org/copyright")
             })
+        }
+        Section("Ezan kayıtları") {
+            Paragraph(
+                "Ezan sesleri özgür lisanslı kayıtlardır; uygulamanın içindedir, internet gerekmez. Kayıtlar " +
+                    "kısaltılmış ve ses seviyeleri eşitlenmiştir. Kaynak için dokunun.",
+            )
+            EZAN_VOICES.forEach { voice ->
+                Line(voice.name, "${voice.credit} · ${voice.licence}", onClick = { browse(context, voice.source) })
+            }
         }
         Section("Resimler (Wikimedia Commons)") {
             Paragraph(

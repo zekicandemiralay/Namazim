@@ -8,16 +8,33 @@ import com.namazim.app.data.VerseRef
 enum class Voice(val title: String) { ARABIC("Arapça"), TURKISH("Türkçe") }
 
 /** A recording of the whole Qur'an, one file a verse, on the Islamic Network's server (alquran.cloud). */
-data class Reciter(val id: String, val name: String, val kbps: Int)
+data class Reciter(val id: String, val name: String, val kbps: Int, val note: String = "")
 
-/** The Arabic recitations on offer; the first is the default. */
+/**
+ * The Arabic recitations on offer; the first is the default. Each was checked on the server: files from
+ * the start to the end of the Qur'an exist at that bitrate, and no first-verse file carries the basmala of its
+ * surah (see [Recitation]). "Mücevved" is the slow, melodic style; the rest are the plain "mürettel" reading.
+ */
 val RECITERS = listOf(
-    Reciter("ar.alafasy", "Mishary Alafasy", 64),
-    Reciter("ar.husary", "Mahmûd Halîl el-Husarî", 64),
-    Reciter("ar.abdulbasitmurattal", "Abdulbâsit Abdussamed", 64),
-    Reciter("ar.abdurrahmaansudais", "Abdurrahman es-Sudeys", 64),
-    Reciter("ar.minshawi", "Muhammed Sıddîk el-Minşâvî", 128),
+    Reciter("ar.alafasy", "Mishary Alafasy", 64, "Kuveyt"),
+    Reciter("ar.husary", "Mahmûd Halîl el-Husarî", 64, "Mısır"),
+    Reciter("ar.abdulbasitmurattal", "Abdulbâsit Abdussamed", 64, "Mısır"),
+    Reciter("ar.abdurrahmaansudais", "Abdurrahman es-Sudeys", 64, "Mekke, Mescid-i Haram imamı"),
+    Reciter("ar.minshawi", "Muhammed Sıddîk el-Minşâvî", 128, "Mısır"),
+    Reciter("ar.mahermuaiqly", "Mâhir el-Muaykılî", 64, "Mekke, Mescid-i Haram imamı"),
+    Reciter("ar.saoodshuraym", "Suûd eş-Şüreym", 64, "Mekke, Mescid-i Haram imamı"),
+    Reciter("ar.hudhaify", "Ali el-Huzeyfî", 64, "Medine, Mescid-i Nebevî imamı"),
+    Reciter("ar.muhammadayyoub", "Muhammed Eyyûb", 128, "Medine, Mescid-i Nebevî imamı"),
+    Reciter("ar.shaatree", "Ebû Bekir eş-Şâtırî", 64, "Suudi Arabistan"),
+    Reciter("ar.hanirifai", "Hânî er-Rifâî", 64, "Suudi Arabistan"),
+    Reciter("ar.abdullahbasfar", "Abdullah Basfar", 64, "Suudi Arabistan"),
+    Reciter("ar.muhammadjibreel", "Muhammed Cibrîl", 128, "Mısır"),
+    Reciter("ar.husarymujawwad", "Mahmûd Halîl el-Husarî (mücevved)", 64, "Mısır; yavaş ve makamla"),
+    Reciter("ar.minshawimujawwad", "Muhammed Sıddîk el-Minşâvî (mücevved)", 64, "Mısır; yavaş ve makamla"),
 )
+
+/** What the choice list shows for a reciter: the name, and under it the note. */
+fun Reciter.listLabel(): String = if (note.isEmpty()) name else "$name\n$note"
 
 /** The Turkish reading of the Diyanet Vakfı meal. */
 val TURKISH_READING = Reciter("tr.vakfi-audio", "Türkçe meal", 128)

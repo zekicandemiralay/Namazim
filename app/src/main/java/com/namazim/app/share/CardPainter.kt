@@ -15,8 +15,11 @@ import android.text.TextDirectionHeuristics
 import android.text.TextPaint
 import com.namazim.app.wallpaper.Backdrop
 
-/** What goes on a card. The religious texts come from the app's library, whole and as they are. */
-data class CardText(val heading: String, val arabic: String?, val text: String, val ref: String)
+/**
+ * What goes on a card. The religious texts come from the app's library, whole and as they are; a short wish
+ * has no source line ([ref] empty) and is set larger ([large]).
+ */
+data class CardText(val heading: String, val arabic: String?, val text: String, val ref: String, val large: Boolean = false)
 
 /** Paints a greeting card: a photograph, darkened, with the words on it. */
 object CardPainter {
@@ -31,7 +34,7 @@ object CardPainter {
         val inner = WIDTH - 2 * MARGIN
 
         val heading = card.heading.takeIf { it.isNotBlank() }?.let { layout(it, paint(82f, GOLD, bold = true), inner) }
-        val ref = layout(card.ref, paint(36f, GOLD, italic = true), inner)
+        val ref = card.ref.takeIf { it.isNotBlank() }?.let { layout(it, paint(36f, GOLD, italic = true), inner) }
         val brand = layout("Namazım", paint(34f, WHITE, bold = true), inner)
         // The licences of the photos ask for the name, the licence and a word that the photo was changed.
         val credit = layout(
@@ -43,10 +46,11 @@ object CardPainter {
         val top = 90
         val bottom = 40 + brand.height + 10 + credit.height
         val head = if (heading != null) heading.height + 70 else 0
-        val room = HEIGHT - top - head - bottom - ref.height - 90
+        val refHeight = ref?.let { it.height + 40 } ?: 0
+        val room = HEIGHT - top - head - bottom - refHeight - 50
 
         // The words shrink to fit; if they are still too long the card grows. Nothing is cut off.
-        var scale = 1f
+        var scale = if (card.large) 1.5f else 1f
         var arabic: StaticLayout?
         var text: StaticLayout
         var block: Int
@@ -75,14 +79,14 @@ object CardPainter {
         }
 
         // The words and their source sit in the middle of what is left.
-        var y = top + head + (height - top - head - bottom - block - ref.height - 40) / 2
+        var y = top + head + (height - top - head - bottom - block - refHeight) / 2
         arabic?.let {
             draw(canvas, it, y)
             y += it.height + 50
         }
         draw(canvas, text, y)
         y += text.height + 40
-        draw(canvas, ref, y)
+        ref?.let { draw(canvas, it, y) }
 
         var foot = height - 40 - credit.height
         draw(canvas, credit, foot)

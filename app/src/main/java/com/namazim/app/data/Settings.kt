@@ -82,6 +82,8 @@ data class Settings(
     val textSize: TextSize = TextSize.NORMAL,
     /** After yatsı, a quiet word about prayers not yet marked. */
     val eveningReminder: Boolean = true,
+    /** Id of the ezan voice heard when a vakit is set to "Sesli"; empty is the phone's notification sound. */
+    val ezanVoice: String = "",
 ) {
     fun notifyMode(v: Vakit): NotifyMode = notify[v] ?: if (v == Vakit.GUNES) NotifyMode.OFF else NotifyMode.SOUND
 }
@@ -130,6 +132,7 @@ class SettingsStore(context: Context) {
             overlayPosition = enumOrNull<OverlayPosition>(prefs.getString("lockPanelPosition", null)) ?: d.overlayPosition,
             textSize = enumOrNull<TextSize>(prefs.getString("textSize", null)) ?: d.textSize,
             eveningReminder = prefs.getBoolean("eveningReminder", d.eveningReminder),
+            ezanVoice = prefs.getString("ezanVoice", null) ?: d.ezanVoice,
         )
     }
 
@@ -158,6 +161,7 @@ class SettingsStore(context: Context) {
         e.putString("lockPanelPosition", s.overlayPosition.name)
         e.putString("textSize", s.textSize.name)
         e.putBoolean("eveningReminder", s.eveningReminder)
+        e.putString("ezanVoice", s.ezanVoice)
         e.apply()
     }
 

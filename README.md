@@ -6,12 +6,14 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 
 - **Vakitler:** Diyanet yöntemiyle telefonda hesaplanır (internet gerekmez); sıradaki vakte ve ezana geri sayım.
 - **Bildirimler:** her vakit için sesli / sessiz / kapalı; vakit çıkmadan önce hatırlatma (namaz işaretlenmediyse);
-  sabah vaktinde günün duası; kandil ve bayram bildirimi.
+  sabah vaktinde günün duası; kandil ve bayram bildirimi. “Sesli” vakitlerde telefonun sesi yerine ezan çalabilir:
+  dinleyip seçeceğiniz dört özgür lisanslı kayıt (internet gerekmez).
 - **Namazlarım:** her gün bir tohum, kılınan her namazla büyür; beş vakitte meyve veren bir ağaç olur. Ayın
   günleri bir bahçede durur. Büyük “Kıldım” düğmeleri, kazasını kıldım / kılmadım, kaza namazı borcu; işaretlenmemiş
   namaz kaldıysa yatsıdan sonra sessiz bir hatırlatma.
-- **Tebrik kartı:** cuma, kandil ve bayram mesajını ya da bir ayet veya hadisi cami fotoğrafı üzerinde resim olarak
-  WhatsApp vb. ile gönderme.
+- **Tebrik kartı:** cuma, kandil, bayram, sabah, akşam, gece, geçmiş olsun, başsağlığı gibi başlıklar; altına ayet,
+  hadis ya da yalnızca kısa bir dilek (her başlık için üç beş seçenek) konur; cami fotoğrafı üzerinde resim olarak
+  WhatsApp vb. ile gönderilir.
 - **Büyük yazı:** yazılar büyüktür; ayarlardan daha da büyütülebilir.
 - **Widget'lar:** sıradaki vakit; günün vakitleri (dokunarak işaretleme); ayet ve hadis.
 - **Arka plan:** her gün sıradaki cami ya da kutsal mekân fotoğrafı gelir (isterseniz tek bir fotoğrafı seçip hep aynı
@@ -21,7 +23,7 @@ Android için ücretsiz, reklamsız, hesapsız namaz vakti uygulaması. Tamamen 
 - **Hava durumu:** saatlik ve 10 günlük, hava kalitesi; her vaktin yanında o vakitteki hava ve sıcaklık.
 - **Kilit ekranında vakit bilgisi:** sıradaki ezan, hava durumu ve günün vakitleri duvar kağıdının üzerinde, yalnızca
   kilit ekranında; ana ekran widget'lara kalır (üst, orta ya da alt; kapatılabilir).
-- **Kur'an Dinle:** Kur'an'ın tamamı, Arapça ve Türkçe. Arapça tilavet (beş okuyucu) ya da Türkçe meal sesi; diğer
+- **Kur'an Dinle:** Kur'an'ın tamamı, Arapça ve Türkçe. Arapça tilavet (on beş okuma: Mişari Afasi, Husarî, Abdulbâsit, Sudeys, Minşâvî, Muaykılî ve diğerleri) ya da Türkçe meal sesi; diğer
   dildeki metin yanında görünür (kapatılabilir). Sure, cüz ya da ayet seçilir, kalınan yerden devam edilir; ekran
   kapalıyken de çalar, sıradaki sureye geçer. Ses internetten gelir, dinlenenler telefonda saklanır.
 - **Zikirmatik**, namaz tesbihatı, **kıble pusulası**, hicri takvim, dini günler, Ramazan imsakiyesi,
@@ -73,6 +75,7 @@ yüklü uygulamalar güncellenemez. GitHub'da sürüm çıkarmak için depo ayar
 | Okunuş ve meal (Diyanet İşleri) | [tanzil.net](https://tanzil.net) — meal ticari olmayan kullanım içindir |
 | Kur'an Dinle bölümünün meali (Diyanet Vakfı) | [tanzil.net](https://tanzil.net/trans/tr.vakfi) — ticari olmayan kullanım |
 | Kur'an sesleri | [Islamic Network](https://alquran.cloud/cdn) sunucusundan akıtılır, uygulamaya gömülü değildir. [Koşulları](https://alquran.cloud/terms-and-conditions) kişisel ve eğitim amaçlı kullanıma izin verir; kayıtların hakları okuyanların ve çevirenlerindir. Türkçe meali okuyanın adı kaynakta yok |
+| Ezan sesleri | Uygulamaya gömülüdür; yalnızca özgür lisanslı kayıtlar: Ahmed Khalaf (CC BY 4.0), ejaz215 (CC BY 3.0), Atcovi ve Adam-synagda (CC0). Ünlü müezzinlerin kayıtları telif hakkı altındadır, uygulamada yoktur. [tools/ezan.py](tools/ezan.py) kaynakları indirir ve dönüştürür |
 | Arapça metin (Hafs) | Kral Fehd Mushaf Basım Kompleksi metni, [fawazahmed0/quran-api](https://github.com/fawazahmed0/quran-api) üzerinden |
 | Hadisler (Nevevî, Buhârî, Tirmizî, Ebû Dâvûd, İbn Mâce) | [fawazahmed0/hadith-api](https://github.com/fawazahmed0/hadith-api) — kaynak, Nevevî dışında çevirmenin adını vermiyor ve yazım hataları var; metinler değiştirilmeden gösterilir |
 | Hava durumu | [Open-Meteo](https://open-meteo.com) (CC BY 4.0, ücretsiz katman ticari olmayan kullanım) |

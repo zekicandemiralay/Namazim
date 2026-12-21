@@ -41,8 +41,10 @@ import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.TextSize
 import com.namazim.app.data.WidgetStyle
 import com.namazim.app.notify.Notifier
+import com.namazim.app.notify.ezanVoiceOf
 import com.namazim.app.notify.Scheduler
 import com.namazim.app.ui.ChoiceDialog
+import com.namazim.app.ui.EzanDialog
 import com.namazim.app.ui.Format
 import com.namazim.app.ui.Line
 import com.namazim.app.ui.ScrollPage
@@ -80,6 +82,7 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
     var choosingSahur by remember { mutableStateOf(false) }
     var choosingStyle by remember { mutableStateOf(false) }
     var choosingSize by remember { mutableStateOf(false) }
+    var choosingEzan by remember { mutableStateOf(false) }
 
     // The system screens change these behind our back: look again on return.
     var resumed by remember { mutableIntStateOf(0) }
@@ -130,6 +133,12 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
             Vakit.entries.forEach { vakit ->
                 Line(vakit.title, value = settings.notifyMode(vakit).title, onClick = { modeFor = vakit })
             }
+            Line(
+                "Ezan sesi",
+                "“Sesli” seçtiğiniz vakitlerde çalar. Dinleyip seçin.",
+                ezanVoiceOf(settings.ezanVoice)?.name ?: "Telefonun sesi",
+                onClick = { choosingEzan = true },
+            )
             SwitchLine("Akşam hatırlatması", settings.eveningReminder, "İşaretlenmemiş namaz kaldıysa, yatsıdan sonra sessiz bir bildirim") { on ->
                 app.settings.update { it.copy(eveningReminder = on) }
             }
@@ -210,6 +219,16 @@ fun SettingsScreen(onBack: () -> Unit, open: (String) -> Unit) {
         }
     }
 
+    if (choosingEzan) {
+        EzanDialog(
+            selected = settings.ezanVoice,
+            onPick = { id ->
+                app.settings.update { it.copy(ezanVoice = id) }
+                Notifier.updateEzanChannels(context)
+            },
+            onDismiss = { choosingEzan = false },
+        )
+    }
     if (choosingSize) {
         ChoiceDialog(
             "Yazı boyutu",

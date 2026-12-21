@@ -6,6 +6,7 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.media.AudioAttributes
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -34,6 +35,7 @@ object Notifier {
     private const val HOLY = "dini_gunler"
     private const val SAHUR = "sahur"
     private const val EVENING = "aksam"
+    private const val EZAN_PREFIX = "ezan_"
 
     private const val VAKIT_ID = 100
     private const val REMIND_ID = 200
@@ -60,6 +62,44 @@ object Notifier {
         channel(HOLY, "Dini günler ve kandiller", NotificationManager.IMPORTANCE_DEFAULT)
         channel(SAHUR, "Sahur hatırlatması", NotificationManager.IMPORTANCE_HIGH)
         channel(EVENING, "Akşam hatırlatması (sessiz)", NotificationManager.IMPORTANCE_LOW, silent = true)
+        updateEzanChannels(context)
+    }
+
+    /**
+     * One channel for each recording of the chosen ezan voice (a channel's sound cannot change once made), and
+     * none for the voices not chosen, so the phone's notification settings list only what is in use.
+     */
+    fun updateEzanChannels(context: Context) {
+        val manager = context.getSystemService(NotificationManager::class.java)
+        val voice = ezanVoiceOf(context.app.settings.value.ezanVoice)
+        val wanted = voice?.recordings.orEmpty()
+        manager.notificationChannels
+            .filter { it.id.startsWith(EZAN_PREFIX) && wanted.none { r -> r.key == it.id } }
+            .forEach { manager.deleteNotificationChannel(it.id) }
+        if (voice == null) return
+        wanted.forEach { recording ->
+            val title = "Ezan: ${voice.name}" + if (recording == voice.sabah) " (sabah)" else ""
+            val channel = NotificationChannel(recording.key, title, NotificationManager.IMPORTANCE_HIGH)
+            channel.setSound(
+                Uri.parse("android.resource://${context.packageName}/${recording.raw}"),
+                AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build(),
+            )
+            manager.createNotificationChannel(channel)
+        }
+    }
+
+    /** The channel a sounding notification for [vakit] goes through: the chosen ezan, or the phone's sound. */
+    private fun soundChannel(context: Context, vakit: Vakit?): String {
+        // The rising sun is no time of ezan.
+        val voice = ezanVoiceOf(context.app.settings.value.ezanVoice)?.takeIf { vakit != Vakit.GUNES }
+            ?: return SOUND
+        val recording = if (vakit == null) voice.normal else voice.recordingFor(vakit)
+        // The settings may have changed since the channels were made.
+        updateEzanChannels(context)
+        return recording.key
     }
 
     fun allowed(context: Context): Boolean {
@@ -133,7 +173,7 @@ object Notifier {
             }
         }
 
-        val channel = if (mode == NotifyMode.SOUND) SOUND else SILENT
+        val channel = if (mode == NotifyMode.SOUND) soundChannel(context, vakit) else SILENT
         val builder = builder(context, channel, title, text, if (withDua) "dua" else "vakitler")
             .setWhen(day[vakit])
             .setShowWhen(true)
@@ -233,8 +273,8 @@ object Notifier {
 
     fun test(context: Context) {
         val notification = builder(
-            context, SOUND, "Deneme bildirimi",
-            "Vakit bildirimleri bu sesle gelecek.", "ayarlar",
+            context, soundChannel(context, null), "Deneme bildirimi",
+            "Vakit bildirimleri bu sesle gelecek. Ezan uzun sürer; bildirimi kaydırınca ses durur.", "ayarlar",
         ).build()
         post(context, TEST_ID, notification)
     }

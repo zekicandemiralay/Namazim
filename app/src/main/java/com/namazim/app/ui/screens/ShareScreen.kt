@@ -18,11 +18,13 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -35,6 +37,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -58,6 +61,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.namazim.app.app
 import com.namazim.app.core.Hijri
@@ -97,14 +101,13 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
     // As on the home screen, a holy night lasts until imsak: the day is the prayer day.
     val holy = remember { Hijri.greetingDays(app.timeline().at(System.currentTimeMillis()).prayerDay, 2) }
 
-    // The greetings on offer: the day's own first.
-    val greetings = buildList {
-        holy.forEach { add(Greetings.forDay(it.name)) }
-        add(Greetings.FRIDAY)
-        add(Greetings.MORNING)
-        add(Greetings.EVENING)
-        add(PLAIN)
+    // The greetings on offer, each with the short wishes that go under it: the day's own first.
+    val wishesOf = buildMap<String, List<String>> {
+        holy.forEach { putIfAbsent(Greetings.forDay(it.name), Greetings.wishesForDay(it.name)) }
+        putAll(Greetings.EVERYDAY)
+        put(PLAIN, Greetings.GENERAL)
     }
+    val greetings = wishesOf.keys.toList()
 
     val asked = start.substringBefore(':')
     val askedItem = start.substringAfter(':', "").toIntOrNull()
@@ -118,7 +121,10 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
             },
         )
     }
+    // 0: a verse, 1: a hadith, 2: a short wish with neither.
     var kind by rememberSaveable { mutableIntStateOf(if (asked == "hadis") 1 else 0) }
+    var wish by rememberSaveable(greeting) { mutableIntStateOf(0) }
+    val wishes = wishesOf[greeting].orEmpty()
 
     // The day's choice from each list; a Friday card starts from the Friday texts.
     val occasion = if (greeting == Greetings.FRIDAY) Occasion.FRIDAY else null
@@ -149,17 +155,21 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
             return from
         }
         if (kind == 0) ayet = next(ayet, ayets.size) { ayets[it].text.length <= AYET_LIMIT }
-        else hadis = next(hadis, hadiths.size) { hadiths[it].text.length <= HADIS_LIMIT }
+        else if (kind == 1) hadis = next(hadis, hadiths.size) { hadiths[it].text.length <= HADIS_LIMIT }
     }
 
-    val heading = if (greeting == PLAIN) (if (kind == 0) "Bir Ayet" else "Bir Hadis") else greeting
-    val card = if (kind == 0) {
-        val item = ayets[ayet]
-        CardText(heading, item.arabic.takeIf { arabic }, item.text, item.ref)
-    } else {
-        val item = hadiths[hadis]
-        // A very long hadith goes as the excerpt the widgets show, which is its own words.
-        CardText(heading, null, if (item.text.length <= HADIS_LIMIT) item.text else item.short, item.fullRef)
+    val heading = if (greeting == PLAIN) listOf("Bir Ayet", "Bir Hadis", "")[kind] else greeting
+    val card = when (kind) {
+        0 -> {
+            val item = ayets[ayet]
+            CardText(heading, item.arabic.takeIf { arabic }, item.text, item.ref)
+        }
+        1 -> {
+            val item = hadiths[hadis]
+            // A very long hadith goes as the excerpt the widgets show, which is its own words.
+            CardText(heading, null, if (item.text.length <= HADIS_LIMIT) item.text else item.short, item.fullRef)
+        }
+        else -> CardText(heading, null, wishes[wish.coerceIn(wishes.indices)], "", large = true)
     }
     val backdrop = Content.backdrop(context, picture)
 
@@ -213,16 +223,36 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
             }
 
             Heading("Yazı")
+            val kinds = listOf("Ayet", "Hadis", "Kısa mesaj")
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                listOf("Ayet", "Hadis").forEachIndexed { i, title ->
-                    SegmentedButton(selected = kind == i, onClick = { kind = i }, shape = SegmentedButtonDefaults.itemShape(i, 2)) { Text(title) }
+                kinds.forEachIndexed { i, title ->
+                    SegmentedButton(selected = kind == i, onClick = { kind = i }, shape = SegmentedButtonDefaults.itemShape(i, kinds.size)) { Text(title) }
                 }
             }
-            if (kind == 0) SwitchLine("Arapça metni de ekle", arabic) { arabic = it }
-            OutlinedButton(onClick = ::another) {
-                Icon(Icons.Filled.Autorenew, null)
-                Spacer(Modifier.width(8.dp))
-                Text(if (kind == 0) "Başka bir ayet" else "Başka bir hadis")
+            if (kind == 2) {
+                // Only a wish: no verse, no hadith, no source line.
+                wishes.forEachIndexed { i, text ->
+                    val chosen = i == wish.coerceIn(wishes.indices)
+                    Row(
+                        Modifier
+                            .fillMaxWidth()
+                            .selectable(selected = chosen, role = Role.RadioButton) { wish = i }
+                            .heightIn(min = 56.dp)
+                            .padding(vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = chosen, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(text, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            } else {
+                if (kind == 0) SwitchLine("Arapça metni de ekle", arabic) { arabic = it }
+                OutlinedButton(onClick = ::another) {
+                    Icon(Icons.Filled.Autorenew, null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(if (kind == 0) "Başka bir ayet" else "Başka bir hadis")
+                }
             }
 
             Heading("Resim")
@@ -260,7 +290,12 @@ fun ShareScreen(start: String, onBack: () -> Unit) {
             }
             Text(backdrop.title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             // For those who would rather not send a picture.
-            TextButton(onClick = { Share.text(context, listOfNotNull(card.heading, card.arabic, card.text, "(${card.ref})").joinToString("\n\n")) }) {
+            TextButton(onClick = {
+                val words = listOfNotNull(
+                    card.heading.takeIf { it.isNotBlank() }, card.arabic, card.text, card.ref.takeIf { it.isNotBlank() }?.let { "($it)" },
+                )
+                Share.text(context, words.joinToString("\n\n"))
+            }) {
                 Text("Yalnızca yazı olarak gönder")
             }
         }

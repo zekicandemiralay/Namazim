@@ -46,7 +46,7 @@ fun MenuScreen(open: (String) -> Unit) {
             Entry(Icons.Filled.CalendarMonth, "Takvim", "Hicri tarih, kandiller, imsakiye") { open("takvim") }
         }
         Section {
-            Entry(Icons.Filled.Share, "Tebrik Kartı", "Cuma ve kandil mesajını resim olarak gönderin") { open("kart") }
+            Entry(Icons.Filled.Share, "Tebrik Kartı", "Cuma, kandil ve bayram mesajı; ayet, hadis ya da kısa dilek") { open("kart") }
             Entry(Icons.Filled.Wallpaper, "Arka Plan", "Her gün başka bir cami; hava ve saate göre değişen manzara") { open("arkaplan") }
         }
         Section {

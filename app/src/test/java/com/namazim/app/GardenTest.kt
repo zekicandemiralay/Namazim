@@ -54,4 +54,28 @@ class GardenTest {
         assertEquals("Ramazan Bayramınız mübarek olsun", Greetings.forDay("Ramazan Bayramı 2. Gün"))
         assertEquals("Hayırlı Arefeler", Greetings.forDay("Kurban Bayramı Arefesi"))
     }
+
+    @Test
+    fun everyGreetingHasShortWishesToChooseFrom() {
+        val lists = Hijri.religiousDays(1448).associate { it.name to Greetings.wishesForDay(it.name) } +
+            Greetings.EVERYDAY + ("(none)" to Greetings.GENERAL)
+        for ((name, wishes) in lists) {
+            assertTrue(name, wishes.size >= 3)
+            assertEquals(name, wishes.size, wishes.toSet().size)
+            for (wish in wishes) {
+                // A card must stay readable in a chat, and a wish is a sentence, not a quotation.
+                assertTrue(wish, wish.length in 12..95)
+                assertTrue(wish, wish.last() == '.')
+                assertFalse(wish, wish.any { it in '\u0600'..'\u06FF' })
+                assertFalse(wish, wish.contains("Peygamber", ignoreCase = true) || wish.contains("buyur", ignoreCase = true))
+            }
+        }
+        // The day's own name is in its wishes, and the wishes fit the day.
+        assertTrue(Greetings.wishesForDay("Regaib Kandili").first().startsWith("Regaib Kandiliniz mübarek olsun"))
+        assertTrue(Greetings.wishesForDay("Kurban Bayramı 1. Gün").any { it.contains("kurban") })
+        assertTrue(Greetings.wishesForDay("Ramazan Bayramı 1. Gün").none { it.contains("kurban") })
+        assertTrue(Greetings.EVERYDAY.keys.containsAll(listOf(Greetings.FRIDAY, Greetings.MORNING, Greetings.EVENING)))
+        // The greeting names must be told apart, as the card screen keeps its choice by name.
+        assertEquals(Greetings.EVERYDAY.size, Greetings.EVERYDAY.keys.toSet().size)
+    }
 }

@@ -54,6 +54,15 @@ before committing (sync can leave conflict copies or restore old files).
 - The Turkish recording reads the Diyanet Vakfı meal, so the listening section shows that one (tanzil `tr.vakfi`),
   not the Diyanet İşleri meal of the ayets and duas. Ten pairs of verses share one meaning, which the recording
   reads whole in both files: only the first is played (tested).
+- Ezan voices (`notify/Ezan.kt`, built by `tools/ezan.py` into `res/raw/ezan_*.ogg`) are bundled, because a
+  notification channel plays a local file: only recordings with a free licence (CC0, CC BY, CC BY-SA, public
+  domain), credited in About. Famous müezzins' recordings (the Islamic Network's AlAdhan ones: Alafasy, Özcan,
+  Zahrani) are copyrighted and their terms give no permission, so they stay out unless the owner gets it in
+  writing. The owner asked for the voice choice on 2026-12-21, reversing the first-session "no ezan audio".
+  I cannot hear audio here: the owner must listen to each voice on a phone.
+- Short greeting wishes (`Greetings.kt`) are everyday Turkish phrases written by hand; they must never quote or
+  imitate a verse, hadith or Arabic dua (tested: no Arabic letters). Verses and hadiths on cards still come
+  only from the library.
 - Audio is streamed from the Islamic Network's CDN and cached on the phone, never bundled. Their terms allow
   personal and educational use; rights stay with the reciters and translators. No verse file carries the basmala
   of its surah, so Fâtiha 1 is played first (not for surahs 1 and 9).

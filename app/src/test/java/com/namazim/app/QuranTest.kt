@@ -7,6 +7,8 @@ import com.namazim.app.quran.RECITERS
 import com.namazim.app.quran.Recitation
 import com.namazim.app.quran.TURKISH_READING
 import com.namazim.app.quran.Track
+import com.namazim.app.quran.listLabel
+import com.namazim.app.quran.reciterOf
 import org.json.JSONArray
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -111,6 +113,25 @@ class QuranTest {
         assertEquals(tracks, tracks.map { Track.parse(it.id) })
         assertNull(Track.parse(""))
         assertNull(Track.parse("ar.alafasy/115/1/v"))
+    }
+
+    @Test
+    fun everyReciterCanBeToldApartAndFoundAgain() {
+        assertEquals(RECITERS.size, RECITERS.map { it.id }.toSet().size)
+        // The settings line shows only the name, so two names must never be the same.
+        assertEquals(RECITERS.size, RECITERS.map { it.name }.toSet().size)
+        assertTrue(RECITERS.size >= 14)
+        for (reciter in RECITERS) {
+            assertTrue(reciter.id, '/' !in reciter.id)
+            assertTrue(reciter.id, reciter.kbps == 64 || reciter.kbps == 128)
+            assertEquals(reciter, reciterOf(reciter.id))
+            val track = Track(reciter, 2, 1, basmala = true)
+            assertEquals(track, Track.parse(track.id))
+            assertTrue(Recitation.url(index, track).startsWith("https://cdn.islamic.network/quran/audio/${reciter.kbps}/${reciter.id}/"))
+        }
+        assertEquals(RECITERS.first(), reciterOf("someone.unknown"))
+        assertEquals("Mishary Alafasy\nKuveyt", RECITERS.first().listLabel())
+        assertEquals("Türkçe meal", TURKISH_READING.listLabel())
     }
 
     @Test

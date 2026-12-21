@@ -65,6 +65,7 @@ import com.namazim.app.quran.RECITERS
 import com.namazim.app.quran.TURKISH_READING
 import com.namazim.app.quran.Voice
 import com.namazim.app.quran.choose
+import com.namazim.app.quran.listLabel
 import com.namazim.app.quran.rememberPlayer
 import com.namazim.app.quran.toggle
 import com.namazim.app.ui.ChoiceDialog
@@ -121,7 +122,7 @@ fun QuranScreen(open: (String) -> Unit) {
             title = "Okuyan",
             options = RECITERS,
             selected = choices.reciter,
-            label = { it.name },
+            label = { it.listLabel() },
             onPick = { picked -> prefs.choose(context, connection.controller) { it.copy(reciterId = picked.id) } },
             onDismiss = { pickingReciter = false },
         )
