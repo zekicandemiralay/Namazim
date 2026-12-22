@@ -49,7 +49,7 @@ fun AboutScreen(onBack: () -> Unit) {
             Paragraph(
                 "İnternete yalnızca şunlar için bağlanılır: hava durumu ve şehir araması (Open-Meteo; konum yaklaşık " +
                     "1 km hassasiyetle gönderilir), yakındaki cami araması (OpenStreetMap; konumunuz tam olarak " +
-                    "gönderilir, ana ekran açıldığında da) ve Kur'an dinlerken ses dosyaları (Islamic Network; hangi " +
+                    "gönderilir, yalnızca cami listesini açtığınızda) ve Kur'an dinlerken ses dosyaları (Islamic Network; hangi " +
                     "ayetin istendiği gider, konum gitmez). Yer adını bulmak için Android'in adres servisi kullanılır.",
             )
             Paragraph(

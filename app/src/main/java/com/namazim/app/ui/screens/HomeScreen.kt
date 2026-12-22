@@ -41,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -57,15 +56,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.namazim.app.app
-import com.namazim.app.data.Mosque
-import com.namazim.app.data.Mosques
-import com.namazim.app.data.Place
 import com.namazim.app.core.Fast
 import com.namazim.app.core.Hijri
 import com.namazim.app.core.Moment
@@ -74,7 +69,6 @@ import com.namazim.app.core.Ramazan
 import com.namazim.app.core.Timeline
 import com.namazim.app.core.Vakit
 import com.namazim.app.data.Content
-import com.namazim.app.data.Locations
 import com.namazim.app.data.NotifyMode
 import com.namazim.app.data.PrayerStatus
 import com.namazim.app.data.Tracker
@@ -234,7 +228,7 @@ fun HomeScreen(open: (String) -> Unit) {
             }
         }
 
-        item { NearestMosqueCard(settings.place) { open("camiler") } }
+        item { NearestMosqueCard { open("camiler") } }
 
         item {
             val reading = remember(moment.current) { readingFor(context, moment) }
@@ -360,22 +354,12 @@ private fun RamazanCard(
     }
 }
 
-/** A shortcut to the mosque list that names the nearest mosque once it is found. */
+/**
+ * A shortcut to the mosque list. It looks nothing up by itself: the position leaves the phone only when the person
+ * opens the list.
+ */
 @Composable
-private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
-    val context = LocalContext.current
-    val nearest by produceState<Mosque?>(null, place) {
-        // The phone's position when it can give one (a reading under two minutes old is reused, so coming back to
-        // the home screen does not start the GPS again); the saved place otherwise.
-        val fix = if (Locations.hasPermission(context) && Locations.isEnabled(context)) {
-            Locations.fix(context.applicationContext, maxAgeMs = 120_000, goodEnoughM = 100f)
-        } else {
-            null
-        }
-        val latitude = fix?.latitude ?: place.latitude
-        val longitude = fix?.longitude ?: place.longitude
-        value = runCatching { Mosques.near(latitude, longitude).firstOrNull() }.getOrNull()
-    }
+private fun NearestMosqueCard(onClick: () -> Unit) {
     Card(
         Modifier.fillMaxWidth().padding(horizontal = 16.dp).clickable(onClick = onClick),
         shape = RoundedCornerShape(20.dp),
@@ -387,17 +371,7 @@ private fun NearestMosqueCard(place: Place, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text("Yakındaki camiler", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.secondary)
                 Spacer(Modifier.height(4.dp))
-                val mosque = nearest
-                if (mosque == null) {
-                    Text("Listeyi görmek için dokunun", style = MaterialTheme.typography.bodyLarge)
-                } else {
-                    Text(
-                        "${mosque.name} · ${distanceText(mosque.distanceKm)}",
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+                Text("En yakın camiyi bulmak için dokunun", style = MaterialTheme.typography.bodyLarge)
             }
         }
     }
